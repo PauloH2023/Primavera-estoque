@@ -15,18 +15,19 @@
  * Divergência entre a NF e o conferido fica marcada e vai para a linha do tempo.
  * ============================================================================
  */
-import { CampoValorNf } from "@/components/CampoValorNf";
+import { CampoValorNf, lerValorReais } from "@/components/CampoValorNf";
 import { GraficosOcorrencias } from "@/components/GraficosOcorrencias";
 import { NotaDevolucao } from "@/components/NotaDevolucao";
 import { ListaBusca } from "@/components/ListaBusca";
 import { ArrowLeft, ArrowRight, Check, Download, Plus } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { baixarPdfLista, baixarPdfOcorrencia } from "@/lib/pdfPadrao";
 import { AppShell } from "@/components/AppShell";
 import { formatarCnpj } from "@/lib/nfe";
 import { CampoProduto } from "@/components/CampoProduto";
+import { FormularioProdutoManual } from "@/components/FormularioProdutoManual";
 import {
   ABERTAS,
   agoraLocal,
@@ -670,9 +671,23 @@ function Produtos({
   itens: ItemOcorrencia[];
   onChange: (i: ItemOcorrencia[]) => void;
 }) {
+  const { precos } = useAppState();
   const [termoAtual, setTermo] = useState("");
   const termo = termoAtual;
   const [msg, setMsg] = useState("");
+  // Produto que não existe: abre o cadastro manual em vez de só avisar.
+  const [cadastro, setCadastro] = useState<string | null>(null);
+  // Foco na bancada (mesmo padrão da Conferência): depois de incluir o
+  // produto, o cursor vai direto para a quantidade dele; Enter na quantidade
+  // grava e volta para bipar o próximo produto.
+  const refProduto = useRef<HTMLInputElement>(null);
+  const refQtd = useRef<Record<string, HTMLInputElement | null>>({});
+  const focarQtd = (codigo: string) =>
+    setTimeout(() => {
+      const el = refQtd.current[codigo];
+      el?.focus();
+      el?.select();
+    }, 50);
   const incluir = (texto?: string) => {
     const termo = texto ?? termoAtual;
     setMsg("");
@@ -684,7 +699,11 @@ function Produtos({
         const l = lerCodigo(termo);
         return l ? { produto: l.produto, qtdSistema: 1 } : null;
       })();
-    if (!lido) return setMsg(`Código "${termo}" não encontrado.`);
+    if (!lido) {
+      setMsg(`Código "${termo}" não encontrado. Cadastre o produto abaixo para incluir.`);
+      setCadastro(termo);
+      return;
+    }
     const p = lido.produto;
     const ex = itens.find((i) => i.codigo === p.codigo);
     onChange(
@@ -702,21 +721,27 @@ function Produtos({
               unidade: p.unidade,
               quantidade: lido.qtdSistema,
               total: true,
-              valorUnit: p.preco ?? null, // preço da Tabela do Cronos, quando importado
+              valorUnit: p.preco ?? precos[p.codigo] ?? null, // preço da Tabela do Cronos ou do mapa de preços, quando importado
             },
           ],
     );
     setTermo("");
+    focarQtd(p.codigo);
   };
   return (
     <div>
       <div className="flex flex-wrap gap-2">
         <CampoProduto
+          inputRef={refProduto}
           className="input w-96 max-w-full font-mono"
           placeholder="📷 Bipe, digite o código ou o nome do produto"
           value={termo}
           onChange={setTermo}
           onEscolher={(c) => incluir(c)}
+          onCadastrarNovo={(t) => {
+            setCadastro(t);
+            setMsg(`Código "${t}" não encontrado. Cadastre o produto abaixo para incluir.`);
+          }}
           onKeyDown={(e) => e.key === "Enter" && incluir()}
           autoFocus
         />
@@ -725,6 +750,16 @@ function Produtos({
         </button>
       </div>
       {msg && <p className="mt-2 text-sm text-critical">{msg}</p>}
+      {cadastro !== null && (
+        <FormularioProdutoManual
+          termo={cadastro}
+          onSalvar={(p) => {
+            setCadastro(null);
+            incluir(p.codigo);
+          }}
+          onCancelar={() => setCadastro(null)}
+        />
+      )}
       <table className="mt-3 w-full text-sm">
         <thead className="bg-muted">
           <tr>
@@ -749,6 +784,9 @@ function Produtos({
               </td>
               <td className="td text-right">
                 <input
+                  ref={(el) => {
+                    refQtd.current[i.codigo] = el;
+                  }}
                   className="input w-24 py-1 text-right font-mono"
                   inputMode="decimal"
                   defaultValue={String(i.quantidade).replace(".", ",")}
@@ -756,11 +794,17 @@ function Produtos({
                     onChange(
                       itens.map((x) =>
                         x.codigo === i.codigo
-                          ? { ...x, quantidade: Number(e.target.value.replace(",", ".")) || 0 }
+                          ? { ...x, quantidade: lerValorReais(e.target.value) ?? 0 }
                           : x,
                       ),
                     )
                   }
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter") return;
+                    // Enter na quantidade: grava (onBlur) e volta para bipar o próximo
+                    e.currentTarget.blur();
+                    setTimeout(() => refProduto.current?.focus(), 50);
+                  }}
                 />{" "}
                 <span className="text-xs">{i.unidade}</span>
               </td>

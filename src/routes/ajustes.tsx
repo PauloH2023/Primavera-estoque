@@ -13,8 +13,9 @@
  */
 import { Download, Plus } from "lucide-react";
 import { CampoProduto } from "@/components/CampoProduto";
+import { FormularioProdutoManual } from "@/components/FormularioProdutoManual";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { baixarPdfLista } from "@/lib/pdfPadrao";
 import { AppShell } from "@/components/AppShell";
@@ -297,18 +298,33 @@ function NovoAjuste({ onDone }: { onDone: () => void }) {
   const [fisico, setFisico] = useState("");
   const [motivo, setMotivo] = useState<MotivoAjuste | "">("");
   const [obs, setObs] = useState("");
+  // Produto que não existe: abre o cadastro manual em vez de só avisar.
+  const [cadastro, setCadastro] = useState<string | null>(null);
   const p = acharProduto(codigo);
+  // Foco na bancada (mesmo padrão da Conferência): depois de resolver o
+  // produto, o cursor vai direto para a quantidade física.
+  const refFisico = useRef<HTMLInputElement>(null);
+  const focarFisico = () =>
+    setTimeout(() => {
+      refFisico.current?.focus();
+      refFisico.current?.select();
+    }, 50);
   // "150*" + bipe: preenche código e quantidade física (convertida para a unidade do sistema)
-  const multiplicar = () => {
+  const multiplicar = (focar = false) => {
     const r = lerComMultiplicador(codigo);
     if (!r) return;
-    if (r.erro !== null) return alert(r.erro);
+    if (r.erro !== null) {
+      // Código não existe: oferece o cadastro manual em vez de só avisar.
+      if (r.erro.includes("não encontrado")) return setCadastro(codigo);
+      return alert(r.erro);
+    }
     setCodigo(r.produto.codigo);
     setFisico(String(r.qtdSistema).replace(".", ","));
+    if (focar) focarFisico();
   };
   const salvar = () => {
     const n = Number(fisico.replace(",", "."));
-    if (!p) return alert("Produto não encontrado.");
+    if (!p) return setCadastro(codigo); // produto não existe: cadastra na hora
     if (fisico.trim() === "" || !Number.isFinite(n) || n < 0)
       return alert("Informe a quantidade física correta.");
     if (!motivo) return alert("Escolha o motivo.");
@@ -316,15 +332,18 @@ function NovoAjuste({ onDone }: { onDone: () => void }) {
     onDone();
   };
   return (
-    <section className="card mb-6 grid gap-3 p-5 md:grid-cols-5">
+    <>
+      <section className="card mb-6 grid gap-3 p-5 md:grid-cols-5">
       <label className="text-sm">
         <span className="text-muted-foreground">Código</span>
         <CampoProduto
           className="input mt-1 w-full font-mono"
           value={codigo}
           onChange={setCodigo}
-          onBlur={multiplicar}
-          onKeyDown={(e) => e.key === "Enter" && multiplicar()}
+          onEscolher={() => focarFisico()}
+          onCadastrarNovo={(t) => setCadastro(t)}
+          onBlur={() => multiplicar()}
+          onKeyDown={(e) => e.key === "Enter" && multiplicar(true)}
           placeholder="código, nome ou 150* + bipe"
           autoFocus
         />
@@ -347,6 +366,7 @@ function NovoAjuste({ onDone }: { onDone: () => void }) {
       <label className="text-sm">
         <span className="text-muted-foreground">Quantidade física</span>
         <input
+          ref={refFisico}
           className="input mt-1 w-full font-mono"
           value={fisico}
           onChange={(e) => setFisico(e.target.value)}
@@ -377,6 +397,18 @@ function NovoAjuste({ onDone }: { onDone: () => void }) {
           Cancelar
         </button>
       </div>
-    </section>
+      </section>
+      {cadastro !== null && (
+        <FormularioProdutoManual
+          termo={cadastro}
+          onSalvar={(p) => {
+            setCodigo(p.codigo);
+            setCadastro(null);
+            focarFisico();
+          }}
+          onCancelar={() => setCadastro(null)}
+        />
+      )}
+    </>
   );
 }
