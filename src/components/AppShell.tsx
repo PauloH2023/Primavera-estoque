@@ -193,6 +193,8 @@ export function AppShell({
   const [compacto, setCompacto] = useState(false);
   const [tema, setTema] = useState<Tema>("escuro");
   const [menuCelular, setMenuCelular] = useState(false);
+  // Logo pequena no cabeçalho (volta o "P" se a imagem ainda não subiu)
+  const [logoOk, setLogoOk] = useState(true);
   // No celular, o menu fecha sozinho ao trocar de tela
   useEffect(() => setMenuCelular(false), [caminho]);
   // Menu só de ícones vale no computador; no celular o menu abre sempre completo
@@ -266,17 +268,33 @@ export function AppShell({
         >
           <X className="h-5 w-5" />
         </button>
-        {/* Marca */}
+        {/* Marca: logo da empresa (com o "P" de volta se a imagem faltar) */}
         <div className={`flex items-center gap-3 py-5 ${mini ? "justify-center px-2" : "px-5"}`}>
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-vinho font-[family-name:var(--font-display)] text-lg font-bold text-white shadow-md">
-            P
-          </div>
-          {!mini && (
-            <div className="min-w-0 leading-tight">
-              <div className="font-[family-name:var(--font-display)] text-base font-bold tracking-wide">
-                PRIMAVERA
+          {mini || !logoOk ? (
+            <>
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-primary to-vinho font-[family-name:var(--font-display)] text-lg font-bold text-white shadow-md">
+                P
               </div>
-              <div className="text-[10px] font-semibold tracking-[0.28em] text-sidebar-foreground/60">
+              {!mini && (
+                <div className="min-w-0 leading-tight">
+                  <div className="font-[family-name:var(--font-display)] text-base font-bold tracking-wide">
+                    PRIMAVERA
+                  </div>
+                  <div className="text-[10px] font-semibold tracking-[0.28em] text-sidebar-foreground/60">
+                    STOCK MANAGEMENT
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="min-w-0 leading-tight">
+              <img
+                src="/logo-primavera-pequena.png"
+                alt="Primavera"
+                className="h-9 w-auto rounded"
+                onError={() => setLogoOk(false)}
+              />
+              <div className="mt-1 text-[10px] font-semibold tracking-[0.28em] text-sidebar-foreground/60">
                 STOCK MANAGEMENT
               </div>
             </div>

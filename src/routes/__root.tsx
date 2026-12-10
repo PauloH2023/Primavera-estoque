@@ -8,9 +8,10 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { Login } from "../components/Login";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { SCRIPT_TEMA } from "@/lib/tema";
 
@@ -131,6 +132,8 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  // Trava local: o app só abre depois do desbloqueio (só nesta sessão).
+  const [desbloqueado, setDesbloqueado] = useState(false);
 
   // Liga o modo offline (service worker) só na versão publicada
   useEffect(() => {
@@ -143,8 +146,9 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      {/* Trava local: sem desbloqueio, só aparece a tela de login.
+          O <Outlet /> (as telas do app) só renderiza depois do PIN. */}
+      {desbloqueado ? <Outlet /> : <Login onDesbloqueado={() => setDesbloqueado(true)} />}
     </QueryClientProvider>
   );
 }
