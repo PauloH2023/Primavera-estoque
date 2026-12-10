@@ -48,6 +48,7 @@ import { anteriorA, comparar, resumir } from "@/lib/analise/historico";
 import { fmt, setState, uid } from "@/lib/store";
 import { NumeroAnimado, useFlash } from "@/components/Movimento";
 import { Mascote } from "@/components/Mascote";
+import { BotaoPdfGrafico } from "@/components/BotaoPdfGrafico";
 
 export const Route = createFileRoute("/tarefas")({
   head: () => ({
@@ -411,6 +412,7 @@ function Grupos({ grupos }: { grupos: { nome: string; qtd: number; excluido: boo
 
 function Evolucao() {
   const { historico } = useAnaliseDados();
+  const refGrafico = useRef<HTMLDivElement>(null);
   if (historico.length < 2)
     return (
       <p className="rounded-lg bg-secondary p-3 text-sm">
@@ -427,10 +429,23 @@ function Evolucao() {
   }));
   return (
     <div className="rounded-xl border bg-card p-3">
-      <div className="mb-2 text-sm font-semibold">
-        📈 Evolução ({historico.length} análises guardadas)
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <span className="text-sm font-semibold">
+          📈 Evolução ({historico.length} análises guardadas)
+        </span>
+        <BotaoPdfGrafico
+          titulo="Evolução das análises"
+          arquivo="evolucao-tarefas"
+          alvo={refGrafico}
+          legenda={[
+            { cor: "#c62a1f", texto: "Ação imediata" },
+            { cor: "#d6781a", texto: "Abaixo do mínimo" },
+            { cor: "#c4a018", texto: "Zerados" },
+            { cor: "#5c1a22", texto: "Negativos" },
+          ]}
+        />
       </div>
-      <div className="h-64">
+      <div className="h-64" ref={refGrafico}>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={dados} margin={{ top: 5, right: 20, left: 0, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#e8ddd0" />
