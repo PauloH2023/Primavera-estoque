@@ -1,0 +1,345 @@
+/*
+ * ============================================================================
+ * MOVIMENTO — animações padrão "Produtos Primavera"
+ * ----------------------------------------------------------------------------
+ * Arquivo independente: copie este arquivo + src/components/Movimento.tsx
+ * para o Primavera Entregas e importe aqui no styles.css:
+ *     @import "./movimento.css";
+ *
+ * Regras de bom uso (iguais às pedidas para o Entregas):
+ *   • Rápidas (150 a 450 ms) e discretas: ajudam a entender, não enfeitam.
+ *   • Só "transform" e "opacity" (leve até em PC fraco).
+ *   • Quem ativou "Reduzir movimento" no Windows/celular não vê animação
+ *     (bloco @media no fim do arquivo).
+ *
+ * Classes disponíveis:
+ *   .mv-pagina      tela entra subindo levemente (use no conteúdo da página)
+ *   .mv-entrar      um bloco aparece suavemente
+ *   .mv-cascata     os filhos aparecem um após o outro (lista, cards)
+ *   .mv-barra       barra de progresso "cresce" da esquerda
+ *   .mv-pulso       ponto/selo que pulsa (só para CRÍTICO)
+ *   .mv-elevar      cartão sobe um pouco ao passar o mouse
+ *   .mv-flash       valor que acabou de mudar pisca a cor de fundo
+ *   .mv-toast       aviso que entra deslizando pelo canto
+ *   .mv-tremer      chama atenção para um erro (ex.: valor inválido)
+ *   .mv-carregando  faixa brilhante passando (enquanto lê arquivos)
+ *
+ * Cores: usa --critical/--ambar (Estoque) ou, se não existirem,
+ * --destructive/--secondary (Entregas). Funciona nos dois sem ajuste.
+ * ============================================================================
+ */
+
+@keyframes mv-subir {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mv-aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mv-crescer {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes mv-pulsar {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--critical, var(--destructive)) 55%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 7px color-mix(in oklch, var(--critical, var(--destructive)) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklch, var(--critical, var(--destructive)) 0%, transparent);
+  }
+}
+@keyframes mv-piscar {
+  0% {
+    background-color: color-mix(in oklch, var(--ambar, var(--secondary)) 55%, transparent);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+@keyframes mv-deslizar {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mv-sacudir {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(-3px);
+  }
+  75% {
+    transform: translateX(3px);
+  }
+}
+@keyframes mv-brilho {
+  from {
+    background-position: -200% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
+.mv-pagina {
+  animation: mv-subir 260ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.mv-entrar {
+  animation: mv-aparecer 220ms ease-out both;
+}
+
+/* Cascata: cada filho atrasa 35 ms a mais (até o 12º, para não demorar) */
+.mv-cascata > * {
+  animation: mv-aparecer 240ms ease-out both;
+}
+.mv-cascata > *:nth-child(2) {
+  animation-delay: 35ms;
+}
+.mv-cascata > *:nth-child(3) {
+  animation-delay: 70ms;
+}
+.mv-cascata > *:nth-child(4) {
+  animation-delay: 105ms;
+}
+.mv-cascata > *:nth-child(5) {
+  animation-delay: 140ms;
+}
+.mv-cascata > *:nth-child(6) {
+  animation-delay: 175ms;
+}
+.mv-cascata > *:nth-child(7) {
+  animation-delay: 210ms;
+}
+.mv-cascata > *:nth-child(8) {
+  animation-delay: 245ms;
+}
+.mv-cascata > *:nth-child(9) {
+  animation-delay: 280ms;
+}
+.mv-cascata > *:nth-child(10) {
+  animation-delay: 315ms;
+}
+.mv-cascata > *:nth-child(11) {
+  animation-delay: 350ms;
+}
+.mv-cascata > *:nth-child(n + 12) {
+  animation-delay: 385ms;
+}
+
+.mv-barra {
+  transform-origin: left center;
+  animation: mv-crescer 650ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.mv-pulso {
+  border-radius: 9999px;
+  animation: mv-pulsar 1.8s ease-out infinite;
+}
+.mv-elevar {
+  transition:
+    transform 160ms ease,
+    box-shadow 160ms ease;
+}
+.mv-elevar:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px -8px rgb(92 26 34 / 0.35);
+}
+.mv-flash {
+  animation: mv-piscar 700ms ease-out;
+}
+.mv-toast {
+  animation: mv-deslizar 240ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.mv-tremer {
+  animation: mv-sacudir 220ms ease-in-out 2;
+}
+.mv-carregando {
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklch, var(--ambar, var(--secondary)) 35%, transparent) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: mv-brilho 1.2s linear infinite;
+}
+
+/* Abas e itens de menu: troca de destaque suave */
+.mv-troca {
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease,
+    opacity 160ms ease;
+}
+
+/* ----------------------------------------------------------------------------
+ * Barra de rolagem no padrão Primavera (igual ao Entregas):
+ * fina, puxador vinho e trilho creme. Funciona no Chrome/Edge (PC) e Firefox.
+ * -------------------------------------------------------------------------- */
+html {
+  scrollbar-color: color-mix(in oklch, var(--vinho) 55%, transparent) var(--background);
+  scrollbar-width: thin;
+}
+* {
+  scrollbar-color: color-mix(in oklch, var(--vinho) 45%, transparent) transparent;
+  scrollbar-width: thin;
+}
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklch, var(--vinho) 45%, transparent);
+  border-radius: 9999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--vinho);
+}
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+/* No menu lateral vinho, o puxador fica âmbar para aparecer */
+aside {
+  scrollbar-color: color-mix(in oklch, var(--ambar, var(--secondary)) 60%, transparent) transparent;
+}
+aside ::-webkit-scrollbar-thumb,
+aside::-webkit-scrollbar-thumb {
+  background-color: color-mix(in oklch, var(--ambar, var(--secondary)) 60%, transparent);
+}
+
+/* Respeita "Reduzir movimento" do sistema operacional */
+@media (prefers-reduced-motion: reduce) {
+  .mv-pagina,
+  .mv-entrar,
+  .mv-cascata > *,
+  .mv-barra,
+  .mv-pulso,
+  .mv-flash,
+  .mv-toast,
+  .mv-tremer,
+  .mv-carregando {
+    animation: none !important;
+  }
+  .mv-elevar,
+  .mv-elevar:hover,
+  .mv-troca {
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* Impressão e PDF: nada se move */
+@media print {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* ----------------------------------------------------------------------------
+ * Mascote Primavera: movimentos do personagem
+ *   .mv-flutuar   respira/flutua de leve (parado na tela)
+ *   .mv-pular     pulinho de comemoração (2 vezes)
+ *   .mv-acenar    balança como quem cumprimenta
+ *   .mv-balao     balão de fala aparece "estourando"
+ * -------------------------------------------------------------------------- */
+@keyframes mv-flutua {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+@keyframes mv-pulo {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  30% {
+    transform: translateY(-14px) scale(1.03);
+  }
+  55% {
+    transform: translateY(0) scale(0.98, 1.02);
+  }
+}
+@keyframes mv-aceno {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-4deg);
+  }
+  75% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes mv-estoura {
+  0% {
+    opacity: 0;
+    transform: scale(0.85) translateY(6px);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+.mv-flutuar {
+  animation: mv-flutua 3.2s ease-in-out infinite;
+}
+.mv-pular {
+  animation: mv-pulo 600ms ease-out 2;
+}
+.mv-acenar {
+  transform-origin: bottom center;
+  animation: mv-aceno 900ms ease-in-out 2;
+}
+.mv-balao {
+  transform-origin: left bottom;
+  animation: mv-estoura 320ms cubic-bezier(0.2, 0.8, 0.2, 1.2) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mv-flutuar,
+  .mv-pular,
+  .mv-acenar,
+  .mv-balao {
+    animation: none !important;
+  }
+}

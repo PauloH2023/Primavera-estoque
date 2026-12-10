@@ -1,0 +1,658 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * ============================================================================
+ * PADRÃO VISUAL "PRIMAVERA STOCK MANAGEMENT" — DARK PREMIUM
+ *   Escuro (padrão): grafite #111318 / #181B22 / #20242D / #272C36,
+ *     vinho #650D22 (identidade), vermelho #C92332 (ações), texto #F5F5F7 / #A5AAB5,
+ *     bordas #343A46. Status: verde ok · âmbar atenção · vermelho crítico · azul informação.
+ *   Claro (opcional): cinza gelo, cards brancos, menu vinho, vermelho Primavera.
+ *   Fontes: Space Grotesk (títulos) + Inter (texto) + JetBrains Mono (números)
+ * Os indicadores 🔴🟠🟡🟢 de criticidade continuam iguais.
+ * ============================================================================
+ *
+ * Design system definition.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk", "Inter", ui-sans-serif, sans-serif;
+  --color-vinho: var(--vinho);
+  --color-ambar: var(--ambar);
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-critical: var(--critical);
+  --color-critical-soft: var(--critical-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-monitor: var(--monitor);
+  --color-monitor-soft: var(--monitor-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+  /* Cores neon dos gráficos — versão para tela clara/dia (fortes, com brilho leve) */
+  --neon-verde: #00b86b;
+  --neon-vermelho: #e8174a;
+  --neon-laranja: #f2600c;
+  --neon-ambar: #d99000;
+  --neon-azul: #0a7cff;
+  --neon-brilho: 2px;
+  /* TEMA CLARO (opcional): branco, cinza gelo, cards brancos, menu vinho, vermelho Primavera */
+  --radius: 0.75rem;
+  --vinho: #650d22;
+  --ambar: #d99a1e;
+  --background: #f3f4f7; /* cinza gelo */
+  --foreground: #1b1e25;
+  --card: #ffffff;
+  --card-foreground: #1b1e25;
+  --popover: #ffffff;
+  --popover-foreground: #1b1e25;
+  --primary: #c92332;
+  --primary-foreground: #ffffff;
+  --secondary: #eceef2;
+  --secondary-foreground: #1b1e25;
+  --muted: #eceef2;
+  --muted-foreground: #5f6573;
+  --accent: #eceef2;
+  --accent-foreground: #1b1e25;
+  --destructive: #c92332;
+  --destructive-foreground: #ffffff;
+  --border: #dfe2e8;
+  --input: #d3d7df;
+  --ring: #c92332;
+  --critical: #c62828;
+  --critical-soft: #fdecec;
+  --warning: #b26a00;
+  --warning-soft: #fff4e0;
+  --monitor: #1f5fbf;
+  --monitor-soft: #e8f0fd;
+  --ok: #1e8a52;
+  --ok-soft: #e6f6ed;
+  --chart-1: #c92332;
+  --chart-2: #1f5fbf;
+  --chart-3: #d99a1e;
+  --chart-4: #5f6573;
+  --chart-5: #1e8a52;
+  /* Menu lateral vinho */
+  --sidebar: #650d22;
+  --sidebar-foreground: #f5f5f7;
+  --sidebar-primary: #ff5a68;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #7c1a31;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #7f2238;
+  --sidebar-ring: #ff5a68;
+}
+
+.dark {
+  /* Cores neon dos gráficos — versão escura (brilho forte) */
+  --neon-verde: #22f5a0;
+  --neon-vermelho: #ff3d68;
+  --neon-laranja: #ff8a3d;
+  --neon-ambar: #ffc23d;
+  --neon-azul: #3db8ff;
+  --neon-brilho: 3px;
+  /* DARK PREMIUM — grafite predomina, vinho dá identidade, vermelho destaca ações */
+  --vinho: #8a1a32; /* vinho #650D22 clareado só para texto/ícone legível no escuro */
+  --ambar: #e0a93a;
+  --background: #111318;
+  --foreground: #f5f5f7;
+  --card: #20242d;
+  --card-foreground: #f5f5f7;
+  --popover: #20242d;
+  --popover-foreground: #f5f5f7;
+  --primary: #c92332;
+  --primary-foreground: #f5f5f7;
+  --secondary: #272c36;
+  --secondary-foreground: #f5f5f7;
+  --muted: #272c36;
+  --muted-foreground: #a5aab5;
+  --accent: #272c36;
+  --accent-foreground: #f5f5f7;
+  --destructive: #e5484d;
+  --destructive-foreground: #f5f5f7;
+  --border: #343a46;
+  --input: #343a46;
+  --ring: #c92332;
+  --critical: #ff6b6b;
+  --critical-soft: rgb(229 72 77 / 0.12);
+  --warning: #f5b84a;
+  --warning-soft: rgb(245 184 74 / 0.12);
+  --monitor: #6ea8fe;
+  --monitor-soft: rgb(110 168 254 / 0.12);
+  --ok: #3dd68c;
+  --ok-soft: rgb(61 214 140 / 0.12);
+  --chart-1: #c92332;
+  --chart-2: #6ea8fe;
+  --chart-3: #f5b84a;
+  --chart-4: #a5aab5;
+  --chart-5: #3dd68c;
+  --sidebar: #181b22;
+  --sidebar-foreground: #f5f5f7;
+  --sidebar-primary: #c92332;
+  --sidebar-primary-foreground: #f5f5f7;
+  --sidebar-accent: #650d22;
+  --sidebar-accent-foreground: #f5f5f7;
+  --sidebar-border: #343a46;
+  --sidebar-ring: #c92332;
+}
+
+/* Gráficos neon: brilho na cor de cada série (mais forte no escuro, leve no claro) */
+.grafico-neon .neon-verde,
+.grafico-neon .neon-verde path {
+  filter: drop-shadow(
+    0 0 var(--neon-brilho) color-mix(in srgb, var(--neon-verde) 45%, transparent)
+  );
+}
+.grafico-neon .neon-vermelho,
+.grafico-neon .neon-vermelho path {
+  filter: drop-shadow(
+    0 0 var(--neon-brilho) color-mix(in srgb, var(--neon-vermelho) 45%, transparent)
+  );
+}
+.grafico-neon .neon-laranja {
+  filter: drop-shadow(
+    0 0 var(--neon-brilho) color-mix(in srgb, var(--neon-laranja) 45%, transparent)
+  );
+}
+.grafico-neon .neon-ambar,
+.grafico-neon .neon-ambar path {
+  filter: drop-shadow(
+    0 0 var(--neon-brilho) color-mix(in srgb, var(--neon-ambar) 45%, transparent)
+  );
+}
+.grafico-neon .neon-azul,
+.grafico-neon .neon-azul path {
+  filter: drop-shadow(0 0 var(--neon-brilho) color-mix(in srgb, var(--neon-azul) 45%, transparent));
+}
+@media print {
+  .grafico-neon * {
+    filter: none !important;
+  }
+}
+
+/* Desenho da saudação: traço se desenha e pontos brilham devagar */
+.sd-traco {
+  stroke-dasharray: 600;
+  stroke-dashoffset: 600;
+  animation: sd-desenhar 2.4s ease-out forwards;
+}
+.sd-brilho {
+  animation: sd-piscar 3.2s ease-in-out infinite;
+}
+.sd-chama {
+  transform-origin: 80px 100px;
+  animation: sd-chama 1.8s ease-in-out infinite;
+}
+@keyframes sd-desenhar {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes sd-piscar {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes sd-chama {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06, 0.95);
+  }
+}
+/* Movimento contínuo de cada desenho (suave, sem atrapalhar a leitura) */
+.sd-flutua,
+.sd-natal,
+.sd-balanca,
+.sd-ondula,
+.sd-pipa,
+.sd-gira,
+.sd-varal,
+.sd-pulso,
+.sd-estrela,
+.sd-estouro,
+.sd-faisca {
+  transform-box: view-box;
+}
+.sd-flutua,
+.sd-natal {
+  animation: sd-flutuar 5s ease-in-out infinite;
+}
+.sd-balanca {
+  animation: sd-balancar 4s ease-in-out infinite;
+}
+.sd-or-mascara {
+  transform-origin: 80px 64px;
+}
+.sd-or-ovo {
+  transform-origin: 80px 114px;
+}
+.sd-or-gravata {
+  transform-origin: 80px 20px;
+}
+.sd-ondula {
+  transform-origin: 30px 60px;
+  animation: sd-ondular 3.5s ease-in-out infinite;
+}
+.sd-pipa {
+  transform-origin: 96px 44px;
+  animation: sd-pipa 6s ease-in-out infinite;
+}
+.sd-gira {
+  transform-origin: 80px 56px;
+  animation: sd-girar 24s linear infinite;
+}
+.sd-varal {
+  transform-origin: 80px 22px;
+  animation: sd-varal 3.2s ease-in-out infinite;
+}
+.sd-pulso {
+  animation: sd-pulsar 1.6s ease-in-out infinite;
+}
+.sd-or-miolo {
+  transform-origin: 80px 56px;
+}
+.sd-or-coracao {
+  transform-origin: 126px 28px;
+}
+.sd-estrela {
+  transform-origin: 80px 19px;
+  animation: sd-estrela 3s ease-in-out infinite;
+}
+.sd-estouro {
+  animation: sd-estourar 2.8s ease-out infinite;
+}
+.sd-faisca {
+  animation: sd-subir 2.1s ease-out infinite;
+}
+@keyframes sd-flutuar {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+@keyframes sd-balancar {
+  0%,
+  100% {
+    transform: rotate(-4deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes sd-ondular {
+  0%,
+  100% {
+    transform: skewY(0deg) scaleX(1);
+  }
+  50% {
+    transform: skewY(-3deg) scaleX(0.98);
+  }
+}
+@keyframes sd-pipa {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  33% {
+    transform: translate(4px, -5px) rotate(5deg);
+  }
+  66% {
+    transform: translate(-3px, -2px) rotate(-4deg);
+  }
+}
+@keyframes sd-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes sd-varal {
+  0%,
+  100% {
+    transform: rotate(-1.5deg);
+  }
+  50% {
+    transform: rotate(1.5deg);
+  }
+}
+@keyframes sd-pulsar {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.25);
+  }
+}
+@keyframes sd-estrela {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.3) rotate(20deg);
+    opacity: 0.7;
+  }
+}
+@keyframes sd-estourar {
+  0% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.15);
+    opacity: 0;
+  }
+}
+@keyframes sd-subir {
+  0% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-34px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-flutua,
+  .sd-natal,
+  .sd-balanca,
+  .sd-ondula,
+  .sd-pipa,
+  .sd-gira,
+  .sd-varal,
+  .sd-pulso,
+  .sd-estrela,
+  .sd-estouro,
+  .sd-faisca,
+  .sd-traco,
+  .sd-brilho,
+  .sd-chama {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Impressão (Salvar como PDF) sempre em papel branco, mesmo no tema escuro */
+@media print {
+  .dark {
+    --background: #ffffff;
+    --foreground: #111111;
+    --card: #ffffff;
+    --card-foreground: #111111;
+    --muted: #f1f2f4;
+    --muted-foreground: #555555;
+    --border: #dddddd;
+  }
+}
+
+/* No escuro, títulos que usam o vinho como cor de texto ficam claros (legíveis) */
+.dark .text-vinho {
+  color: var(--foreground);
+}
+
+@keyframes mv-abrir {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  details[open] > *:not(summary) {
+    animation: none;
+  }
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost,
+  .btn-danger,
+  .btn-success,
+  .btn-warning {
+    transition: none;
+  }
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+  }
+}
+
+@layer components {
+  /* ---------- DESIGN SYSTEM — componentes padrão (valem para o app inteiro) ---------- */
+
+  /* Campos: fundo escuro com contraste, borda discreta, foco vermelho */
+  .input {
+    @apply rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-[inset_0_1px_2px_rgb(0_0_0/0.15)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-muted-foreground/70 hover:border-muted-foreground/40 focus:border-primary focus:ring-2 focus:ring-ring/30 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  /* Listas suspensas modernas: seta própria, mesmo visual nos dois temas */
+  select.input {
+    @apply cursor-pointer appearance-none bg-no-repeat pr-9;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a5aab5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-position: right 0.6rem center;
+    background-size: 1rem;
+  }
+  select.input option {
+    background-color: var(--popover);
+    color: var(--popover-foreground);
+  }
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--primary);
+  }
+
+  /* Botões: dimensões padronizadas, cantos moderados, hover/clique sutis */
+  .btn-primary,
+  .btn-secondary,
+  .btn-ghost,
+  .btn-danger,
+  .btn-success,
+  .btn-warning {
+    @apply inline-flex select-none items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-[background-color,border-color,box-shadow,transform,opacity] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background active:scale-[0.97] disabled:pointer-events-none disabled:opacity-40;
+  }
+  /* Primário: vermelho Primavera */
+  .btn-primary {
+    @apply bg-primary text-primary-foreground shadow-[0_1px_0_rgb(255_255_255/0.15)_inset,0_6px_16px_-6px_var(--primary)] hover:brightness-110;
+  }
+  /* Secundário: grafite elevado */
+  .btn-secondary {
+    @apply border bg-secondary font-medium text-secondary-foreground hover:border-muted-foreground/40 hover:bg-muted;
+  }
+  /* Terciário: transparente com borda discreta */
+  .btn-ghost {
+    @apply border border-transparent bg-transparent font-medium text-muted-foreground hover:border-border hover:text-foreground;
+  }
+  /* Cancelamento / alerta */
+  .btn-danger {
+    @apply bg-destructive text-destructive-foreground hover:brightness-110;
+  }
+  /* Confirmação */
+  .btn-success {
+    @apply bg-ok text-white hover:brightness-110;
+  }
+  /* Atenção */
+  .btn-warning {
+    @apply bg-warning text-black hover:brightness-110;
+  }
+
+  /* Indicadores (KPIs) */
+  .kpi {
+    @apply block rounded-xl border border-l-4 border-l-ok bg-card p-5 shadow-sm transition hover:shadow-md;
+  }
+  .kpi-critico {
+    @apply border-l-critical bg-critical-soft;
+  }
+  .kpi-atencao {
+    @apply border-l-warning bg-warning-soft;
+  }
+  .kpi-label {
+    @apply text-xs font-semibold uppercase tracking-wide text-muted-foreground;
+  }
+  .kpi-value {
+    @apply mt-2 font-mono text-4xl font-bold;
+  }
+  .kpi-critico .kpi-value {
+    @apply text-critical;
+  }
+  .kpi-atencao .kpi-value {
+    @apply text-warning;
+  }
+  .bar {
+    background-color: currentColor;
+  }
+
+  /* Cartões e painéis */
+  .card {
+    @apply rounded-xl border bg-card shadow-[0_1px_2px_rgb(0_0_0/0.12)];
+  }
+  .card-head {
+    @apply flex items-center justify-between gap-3 border-b px-4 py-3;
+  }
+  .eyebrow {
+    @apply text-[11px] font-bold uppercase tracking-[0.18em] text-primary;
+  }
+
+  /* Tabelas: cabeçalho diferenciado, linhas discretas, números alinhados */
+  .th {
+    @apply bg-muted/60 px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground;
+  }
+  .td {
+    @apply px-3 py-2.5 align-middle;
+  }
+  .card table tbody tr {
+    @apply transition-colors duration-100;
+  }
+  .card table tbody tr:hover {
+    background-color: color-mix(in oklab, var(--muted) 45%, transparent);
+  }
+  td.font-mono,
+  th.text-right,
+  td.text-right {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Etiquetas de status */
+  .pill {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold;
+  }
+
+  /* Painéis que abrem (detalhes/filtros) */
+  details > summary {
+    @apply cursor-pointer select-none;
+  }
+  details[open] > *:not(summary) {
+    animation: mv-abrir 0.18s ease-out;
+  }
+
+  /* Celular: tabelas largas rolam para o lado dentro do cartão */
+  @media (max-width: 767px) {
+    .card:has(table) {
+      overflow-x: auto;
+    }
+    .card table {
+      min-width: 640px;
+    }
+  }
+
+  /* Barra de rolagem discreta */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  /* Impressão (Relatório diário → Salvar como PDF) */
+  @media print {
+    .no-print {
+      display: none !important;
+    }
+    body {
+      background: white;
+    }
+  }
+}
