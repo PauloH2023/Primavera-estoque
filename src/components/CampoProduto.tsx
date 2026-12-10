@@ -5,7 +5,7 @@
  */
 import { useMemo, useState, type InputHTMLAttributes } from "react";
 import { useAppState } from "@/lib/store";
-import { sugerirProdutos } from "@/lib/buscaProduto";
+import { buscarPorCodigoBarras, sugerirProdutos } from "@/lib/buscaProduto";
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> & {
   value: string;
@@ -18,7 +18,19 @@ export function CampoProduto({ value, onChange, onEscolher, onKeyDown, className
   const { produtos } = useAppState();
   const [aberto, setAberto] = useState(false);
   const [ativo, setAtivo] = useState(0);
-  const lista = useMemo(() => sugerirProdutos(Object.values(produtos), value), [produtos, value]);
+  // Número longo digitado ou bipado: tenta achar o produto pelo código de barras
+  const porBarras = useMemo(() => {
+    const t = value.trim();
+    if (!/^\d{6,}$/.test(t)) return null;
+    return buscarPorCodigoBarras(t);
+  }, [value]);
+  const lista = useMemo(
+    () =>
+      porBarras
+        ? [porBarras.produto]
+        : sugerirProdutos(Object.values(produtos), value),
+    [produtos, value, porBarras],
+  );
   const mostrar = aberto && lista.length > 0;
 
   const escolher = (codigo: string) => {
@@ -81,7 +93,7 @@ export function CampoProduto({ value, onChange, onEscolher, onKeyDown, className
             >
               <span className="min-w-0 truncate">{p.nome}</span>
               <span className="shrink-0 font-mono text-xs text-muted-foreground">
-                {p.codigo} · {p.unidade}
+                {porBarras ? `${porBarras.embalagem} · ${value.trim()}` : `${p.codigo} · ${p.unidade}`}
               </span>
             </li>
           ))}

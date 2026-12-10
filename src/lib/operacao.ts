@@ -17,6 +17,7 @@
  */
 import {
   getState,
+  produtoInativo,
   setState,
   uid,
   type Ajuste,
@@ -45,26 +46,49 @@ const usuario = () => getState().rules.usuario || "Auxiliar de Logística";
 /**
  * Lê o que foi digitado ou bipado: código do produto ou GTIN de qualquer
  * embalagem (UND, PCT, FARDO, KG). Diz também qual embalagem foi lida.
+ * Quando o produto está inativo no Chronos, volta com `inativo: true`
+ * (quem chamou decide: as telas avisam e não lançam).
  */
-export function lerCodigo(termo: string): { produto: Product; embalagem: string | null } | null {
+export function lerCodigo(
+  termo: string,
+): { produto: Product; embalagem: string | null; inativo: boolean } | null {
   const t = termo.trim().toLowerCase();
   if (!t) return null;
   const { produtos } = getState();
   const direto =
     produtos[termo.trim()] ?? Object.values(produtos).find((p) => p.codigo.toLowerCase() === t);
-  if (direto) return { produto: direto, embalagem: null };
+  if (direto)
+    return { produto: direto, embalagem: null, inativo: produtoInativo(direto.codigo) };
   const digitos = termo.replace(/\D/g, "");
   const g = digitos.length >= 6 ? acharGtin(digitos) : null;
   const p = g ? produtos[g.codigo] : undefined;
-  if (p && g) return { produto: p, embalagem: g.unid };
+  if (p && g) return { produto: p, embalagem: g.unid, inativo: produtoInativo(p.codigo) };
   // Digitou o nome: aceita nome exato ou um único produto que combine.
   if (/[a-z]/i.test(termo)) {
     const sug = sugerirProdutos(Object.values(produtos), termo, 2);
     const exato = sug.find((x) => normalizar(x.nome) === normalizar(termo));
-    if (exato) return { produto: exato, embalagem: null };
-    if (sug.length === 1) return { produto: sug[0]!, embalagem: null };
+    if (exato)
+      return { produto: exato, embalagem: null, inativo: produtoInativo(exato.codigo) };
+    if (sug.length === 1)
+      return { produto: sug[0]!, embalagem: null, inativo: produtoInativo(sug[0]!.codigo) };
   }
   return null;
+}
+
+/**
+ * O código bipado é de um produto inativo? Devolve o aviso (ou null).
+ * Serve também quando o produto nem está no cadastro (só a ficha com o
+ * código): nesse caso o aviso mostra o código, sem o nome.
+ */
+export function avisoInativo(termo: string): string | null {
+  const digitos = termo.replace(/\D/g, "");
+  if (digitos.length < 6) return null;
+  const g = acharGtin(digitos);
+  if (!g || !produtoInativo(g.codigo)) return null;
+  const p = getState().produtos[g.codigo];
+  return p
+    ? `"${p.nome}" está inativo no Chronos — não dá para lançar.`
+    : `O produto ${g.codigo} está inativo no Chronos — não dá para lançar.`;
 }
 
 /**
@@ -78,12 +102,21 @@ export function lerComMultiplicador(
 ):
   | null
   | { erro: string }
-  | { erro: null; produto: Product; embalagem: string | null; qtd: number; qtdSistema: number } {
+  | {
+      erro: null;
+      produto: Product;
+      embalagem: string | null;
+      qtd: number;
+      qtdSistema: number;
+      inativo: false;
+    } {
   if (!/^\s*\d+(?:[.,]\d+)?\s*[*xX×]/.test(termo)) return null;
   const m = separarMultiplicador(termo);
   if (!m) return { erro: "Multiplicador inválido. Use, por exemplo, 150* e bipe o código." };
   const lido = lerCodigo(m.codigo);
   if (!lido) return { erro: `Código "${m.codigo}" não encontrado.` };
+  if (lido.inativo)
+    return { erro: `"${lido.produto.nome}" está inativo no Chronos — não dá para lançar.` };
   const { produto, embalagem } = lido;
   const r = converterContagem(
     { [embalagem ?? produto.unidade]: m.qtd },
@@ -91,7 +124,7 @@ export function lerComMultiplicador(
     fichaDe(produto.codigo),
   );
   if (r.erro !== null) return { erro: `${produto.nome}: ${r.erro}` };
-  return { erro: null, produto, embalagem, qtd: m.qtd, qtdSistema: r.total };
+  return { erro: null, produto, embalagem, qtd: m.qtd, qtdSistema: r.total, inativo: false };
 }
 
 /** Localiza um produto pelo código ou pelo GTIN de qualquer embalagem. */

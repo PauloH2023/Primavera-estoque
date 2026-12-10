@@ -38,7 +38,7 @@ import {
 } from "@/components/OcorrenciaUI";
 import { guardarAnexo } from "@/lib/anexos";
 import { opcoes } from "@/lib/cadastros";
-import { lerCodigo, lerComMultiplicador } from "@/lib/operacao";
+import { avisoInativo, lerCodigo, lerComMultiplicador } from "@/lib/operacao";
 import {
   anexar,
   anotar,
@@ -682,9 +682,11 @@ function Produtos({
       m ??
       (() => {
         const l = lerCodigo(termo);
-        return l ? { produto: l.produto, qtdSistema: 1 } : null;
+        return l ? { produto: l.produto, qtdSistema: 1, inativo: l.inativo } : null;
       })();
-    if (!lido) return setMsg(`Código "${termo}" não encontrado.`);
+    if (!lido) return setMsg(avisoInativo(termo) ?? `Código "${termo}" não encontrado.`);
+    if (lido.inativo)
+      return setMsg(`"${lido.produto.nome}" está inativo no Chronos — não dá para lançar.`);
     const p = lido.produto;
     const ex = itens.find((i) => i.codigo === p.codigo);
     onChange(

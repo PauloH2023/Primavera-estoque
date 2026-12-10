@@ -31,6 +31,7 @@ import {
   PackageX,
   PanelLeftClose,
   PanelLeftOpen,
+  ScanBarcode,
   Search,
   Settings,
   ShieldAlert,
@@ -62,6 +63,7 @@ type Rota =
   | "/"
   | "/tarefas"
   | "/cadastro"
+  | "/codigos-barras"
   | "/prioridades"
   | "/registro"
   | "/avarias"
@@ -102,6 +104,7 @@ const MENU: { secao: string; itens: ItemMenu[] }[] = [
     itens: [
       { to: "/estoque", label: "Consulta de estoque", icon: Boxes },
       { to: "/cadastro", label: "Produtos e mínimos", icon: ListChecks },
+      { to: "/codigos-barras", label: "Códigos de barras", icon: ScanBarcode },
       { to: "/negativos", label: "Negativos", icon: MinusCircle },
       { to: "/zerados", label: "Zerados", icon: PackageX },
       { to: "/minimo", label: "Estoque mínimo", icon: TrendingDown },

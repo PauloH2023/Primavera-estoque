@@ -21,6 +21,7 @@ import { baixarPdfLista } from "@/lib/pdfPadrao";
 import { AppShell, EmptyData } from "@/components/AppShell";
 import {
   avancarInventario,
+  avisoInativo,
   contarInventario,
   contarInventarioEmbalagens,
   lerCodigo,
@@ -351,9 +352,20 @@ function Detalhe({ inv, voltar }: { inv: Inventario; voltar: () => void }) {
               const lido = mult ? lerCodigo(mult.codigo) : null;
               const q = mult?.qtd ?? 1;
               setBipe("");
+              if (lido?.inativo) {
+                setMsgBipe({
+                  ok: false,
+                  texto: `"${lido.produto.nome}" está inativo no Chronos.`,
+                });
+                return;
+              }
               const item = lido && inv.itens.find((i) => i.codigo === lido.produto.codigo);
               if (!lido || !item) {
-                setMsgBipe({ ok: false, texto: `"${bipe}" não é de um produto deste inventário.` });
+                setMsgBipe({
+                  ok: false,
+                  texto:
+                    avisoInativo(bipe) ?? `"${bipe}" não é de um produto deste inventário.`,
+                });
                 return;
               }
               const emb = normalizarUnid(lido.embalagem ?? item.unidade);
