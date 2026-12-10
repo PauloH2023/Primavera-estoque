@@ -656,3 +656,254 @@
     }
   }
 }
+
+/* ============================================================================
+   TELA DE BLOQUEIO / LOGIN — padrão Afterglow, cores Primavera
+   (cartão dividido: painel vinho + formulário; ver src/components/Login.tsx)
+   ============================================================================ */
+.login-pagina {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 24px 16px;
+  background: var(--background);
+}
+.login-card {
+  --lx: 48%;
+  --ly: 48%;
+  width: 100%;
+  max-width: 920px;
+  min-height: 560px;
+  display: grid;
+  grid-template-columns: 52fr 48fr;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  background: var(--card);
+  box-shadow: 0 24px 56px -24px rgb(0 0 0 / 0.35);
+}
+.login-visual {
+  position: relative;
+  padding: 36px 38px;
+  background: linear-gradient(160deg, #7c1a31, var(--vinho) 45%, #4a0918);
+  color: #f5f5f7;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  overflow: hidden;
+}
+.login-wash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 90% 75% at var(--lx) var(--ly),
+    color-mix(in srgb, var(--ambar) 26%, transparent),
+    transparent 72%
+  );
+}
+.login-kicker {
+  position: relative;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #ffffff;
+}
+.login-logo {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 300px;
+  border-radius: 10px;
+}
+.login-pass {
+  position: relative;
+  width: 100%;
+  max-width: 340px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.1), rgb(0 0 0 / 0.3));
+  border: 1px solid color-mix(in srgb, var(--ambar) 40%, transparent);
+}
+.login-pass-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #ffffff;
+}
+.login-pass-badge {
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 2px solid #ffffff;
+  background: rgb(0 0 0 / 0.35);
+}
+.login-pass-nome {
+  margin: 16px 0 12px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  color: #ffffff;
+}
+.login-pass-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ambar);
+}
+.login-base {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 20px;
+}
+.login-mascote {
+  height: 160px;
+  width: auto;
+  flex-shrink: 0;
+  filter: drop-shadow(0 8px 16px rgb(0 0 0 / 0.35));
+  animation: login-flutuar 5s ease-in-out infinite;
+}
+@keyframes login-flutuar {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.login-titulo {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: #ffffff;
+}
+.login-texto {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: rgb(255 255 255 / 0.85);
+}
+.login-auth {
+  padding: 36px 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.login-box {
+  width: 100%;
+  max-width: 370px;
+}
+.login-icone-sucesso {
+  width: 40px;
+  height: 40px;
+  color: var(--ok);
+  margin-bottom: 12px;
+}
+.login-titulo-form {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+}
+.login-desc {
+  margin: 0 0 20px;
+  font-size: 15px;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+.login-rotulo {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+.login-digitos {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+.login-digito {
+  width: 60px;
+  height: 60px;
+  padding: 0;
+  border-radius: 50%;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 800;
+  font-family: var(--font-display);
+  color: var(--foreground);
+  background: var(--card);
+  border: 2px solid var(--input);
+}
+.login-digito:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 25%, transparent);
+}
+.login-digito.preenchido {
+  border-color: var(--primary);
+}
+.login-digito.erro {
+  border-color: var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 8%, var(--card));
+  color: var(--destructive);
+}
+.login-status {
+  min-height: 22px;
+  margin: 0 0 10px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  color: var(--ok);
+}
+.login-status.erro {
+  color: var(--destructive);
+}
+.login-aviso {
+  border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
+  background: var(--warning-soft);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 14px;
+  line-height: 1.55;
+  margin-bottom: 14px;
+}
+.login-rodape {
+  margin: 16px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+@media (max-width: 767px) {
+  .login-card {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+  .login-visual {
+    padding: 24px 20px;
+    gap: 16px;
+  }
+  .login-pass,
+  .login-mascote {
+    display: none;
+  }
+  .login-auth {
+    padding: 26px 20px;
+  }
+  .login-digito {
+    width: 56px;
+    height: 56px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-mascote {
+    animation: none;
+  }
+}
