@@ -3,7 +3,7 @@
  * mostra sugestões pelo NOME (ou código) de todos os produtos importados.
  * "temp" acha tudo que começa ou contém "temp"; acentos e maiúsculas não importam.
  */
-import { useMemo, useState, type InputHTMLAttributes } from "react";
+import { useMemo, useState, type InputHTMLAttributes, type Ref } from "react";
 import { useAppState } from "@/lib/store";
 import { sugerirProdutos } from "@/lib/buscaProduto";
 
@@ -12,9 +12,20 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> &
   onChange: (v: string) => void;
   /** Chamado com o código quando o usuário escolhe uma sugestão. */
   onEscolher?: (codigo: string) => void;
+  /** Ref do <input> interno (para devolver o foco ao campo, ex.: depois de
+   * digitar a quantidade o cursor volta para bipar o próximo produto). */
+  inputRef?: Ref<HTMLInputElement>;
 };
 
-export function CampoProduto({ value, onChange, onEscolher, onKeyDown, className, ...resto }: Props) {
+export function CampoProduto({
+  value,
+  onChange,
+  onEscolher,
+  onKeyDown,
+  className,
+  inputRef,
+  ...resto
+}: Props) {
   const { produtos } = useAppState();
   const [aberto, setAberto] = useState(false);
   const [ativo, setAtivo] = useState(0);
@@ -30,6 +41,7 @@ export function CampoProduto({ value, onChange, onEscolher, onKeyDown, className
   return (
     <div className={`relative max-w-full ${className?.includes("w-full") ? "block w-full" : "inline-block"}`}>
       <input
+        ref={inputRef}
         {...resto}
         className={className}
         value={value}
