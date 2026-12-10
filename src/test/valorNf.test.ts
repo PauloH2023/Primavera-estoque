@@ -8,4 +8,10 @@ describe("valor da NF", () => {
     expect(lerValorReais("1234.5")).toBe(1234.5);
     expect(lerValorReais("")).toBeUndefined();
   });
+
+  it("entende valor com R$ e milhar, e recusa texto sem número", () => {
+    expect(lerValorReais("R$ 1.234,56")).toBe(1234.56);
+    expect(lerValorReais("12,50")).toBe(12.5);
+    expect(lerValorReais("abc")).toBeUndefined();
+  });
 });

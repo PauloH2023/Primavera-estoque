@@ -14,7 +14,7 @@
 import { Download, Plus } from "lucide-react";
 import { CampoProduto } from "@/components/CampoProduto";
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { baixarPdfLista } from "@/lib/pdfPadrao";
 import { AppShell } from "@/components/AppShell";
@@ -298,13 +298,22 @@ function NovoAjuste({ onDone }: { onDone: () => void }) {
   const [motivo, setMotivo] = useState<MotivoAjuste | "">("");
   const [obs, setObs] = useState("");
   const p = acharProduto(codigo);
+  // Foco na bancada (mesmo padrão da Conferência): depois de resolver o
+  // produto, o cursor vai direto para a quantidade física.
+  const refFisico = useRef<HTMLInputElement>(null);
+  const focarFisico = () =>
+    setTimeout(() => {
+      refFisico.current?.focus();
+      refFisico.current?.select();
+    }, 50);
   // "150*" + bipe: preenche código e quantidade física (convertida para a unidade do sistema)
-  const multiplicar = () => {
+  const multiplicar = (focar = false) => {
     const r = lerComMultiplicador(codigo);
     if (!r) return;
     if (r.erro !== null) return alert(r.erro);
     setCodigo(r.produto.codigo);
     setFisico(String(r.qtdSistema).replace(".", ","));
+    if (focar) focarFisico();
   };
   const salvar = () => {
     const n = Number(fisico.replace(",", "."));
@@ -323,8 +332,9 @@ function NovoAjuste({ onDone }: { onDone: () => void }) {
           className="input mt-1 w-full font-mono"
           value={codigo}
           onChange={setCodigo}
-          onBlur={multiplicar}
-          onKeyDown={(e) => e.key === "Enter" && multiplicar()}
+          onEscolher={() => focarFisico()}
+          onBlur={() => multiplicar()}
+          onKeyDown={(e) => e.key === "Enter" && multiplicar(true)}
           placeholder="código, nome ou 150* + bipe"
           autoFocus
         />
@@ -347,6 +357,7 @@ function NovoAjuste({ onDone }: { onDone: () => void }) {
       <label className="text-sm">
         <span className="text-muted-foreground">Quantidade física</span>
         <input
+          ref={refFisico}
           className="input mt-1 w-full font-mono"
           value={fisico}
           onChange={(e) => setFisico(e.target.value)}

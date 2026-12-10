@@ -15,13 +15,13 @@
  * Divergência entre a NF e o conferido fica marcada e vai para a linha do tempo.
  * ============================================================================
  */
-import { CampoValorNf } from "@/components/CampoValorNf";
+import { CampoValorNf, lerValorReais } from "@/components/CampoValorNf";
 import { GraficosOcorrencias } from "@/components/GraficosOcorrencias";
 import { NotaDevolucao } from "@/components/NotaDevolucao";
 import { ListaBusca } from "@/components/ListaBusca";
 import { ArrowLeft, ArrowRight, Check, Download, Plus } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx";
 import { baixarPdfLista, baixarPdfOcorrencia } from "@/lib/pdfPadrao";
 import { AppShell } from "@/components/AppShell";
@@ -670,9 +670,21 @@ function Produtos({
   itens: ItemOcorrencia[];
   onChange: (i: ItemOcorrencia[]) => void;
 }) {
+  const { precos } = useAppState();
   const [termoAtual, setTermo] = useState("");
   const termo = termoAtual;
   const [msg, setMsg] = useState("");
+  // Foco na bancada (mesmo padrão da Conferência): depois de incluir o
+  // produto, o cursor vai direto para a quantidade dele; Enter na quantidade
+  // grava e volta para bipar o próximo produto.
+  const refProduto = useRef<HTMLInputElement>(null);
+  const refQtd = useRef<Record<string, HTMLInputElement | null>>({});
+  const focarQtd = (codigo: string) =>
+    setTimeout(() => {
+      const el = refQtd.current[codigo];
+      el?.focus();
+      el?.select();
+    }, 50);
   const incluir = (texto?: string) => {
     const termo = texto ?? termoAtual;
     setMsg("");
@@ -702,16 +714,18 @@ function Produtos({
               unidade: p.unidade,
               quantidade: lido.qtdSistema,
               total: true,
-              valorUnit: p.preco ?? null, // preço da Tabela do Cronos, quando importado
+              valorUnit: p.preco ?? precos[p.codigo] ?? null, // preço da Tabela do Cronos ou do mapa de preços, quando importado
             },
           ],
     );
     setTermo("");
+    focarQtd(p.codigo);
   };
   return (
     <div>
       <div className="flex flex-wrap gap-2">
         <CampoProduto
+          inputRef={refProduto}
           className="input w-96 max-w-full font-mono"
           placeholder="📷 Bipe, digite o código ou o nome do produto"
           value={termo}
@@ -749,6 +763,9 @@ function Produtos({
               </td>
               <td className="td text-right">
                 <input
+                  ref={(el) => {
+                    refQtd.current[i.codigo] = el;
+                  }}
                   className="input w-24 py-1 text-right font-mono"
                   inputMode="decimal"
                   defaultValue={String(i.quantidade).replace(".", ",")}
@@ -756,11 +773,17 @@ function Produtos({
                     onChange(
                       itens.map((x) =>
                         x.codigo === i.codigo
-                          ? { ...x, quantidade: Number(e.target.value.replace(",", ".")) || 0 }
+                          ? { ...x, quantidade: lerValorReais(e.target.value) ?? 0 }
                           : x,
                       ),
                     )
                   }
+                  onKeyDown={(e) => {
+                    if (e.key !== "Enter") return;
+                    // Enter na quantidade: grava (onBlur) e volta para bipar o próximo
+                    e.currentTarget.blur();
+                    setTimeout(() => refProduto.current?.focus(), 50);
+                  }}
                 />{" "}
                 <span className="text-xs">{i.unidade}</span>
               </td>
