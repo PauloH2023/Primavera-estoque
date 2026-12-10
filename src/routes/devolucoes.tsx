@@ -27,6 +27,7 @@ import { baixarPdfLista, baixarPdfOcorrencia } from "@/lib/pdfPadrao";
 import { AppShell } from "@/components/AppShell";
 import { formatarCnpj } from "@/lib/nfe";
 import { CampoProduto } from "@/components/CampoProduto";
+import { FormularioProdutoManual } from "@/components/FormularioProdutoManual";
 import {
   ABERTAS,
   agoraLocal,
@@ -674,6 +675,8 @@ function Produtos({
   const [termoAtual, setTermo] = useState("");
   const termo = termoAtual;
   const [msg, setMsg] = useState("");
+  // Produto que não existe: abre o cadastro manual em vez de só avisar.
+  const [cadastro, setCadastro] = useState<string | null>(null);
   // Foco na bancada (mesmo padrão da Conferência): depois de incluir o
   // produto, o cursor vai direto para a quantidade dele; Enter na quantidade
   // grava e volta para bipar o próximo produto.
@@ -696,7 +699,11 @@ function Produtos({
         const l = lerCodigo(termo);
         return l ? { produto: l.produto, qtdSistema: 1 } : null;
       })();
-    if (!lido) return setMsg(`Código "${termo}" não encontrado.`);
+    if (!lido) {
+      setMsg(`Código "${termo}" não encontrado. Cadastre o produto abaixo para incluir.`);
+      setCadastro(termo);
+      return;
+    }
     const p = lido.produto;
     const ex = itens.find((i) => i.codigo === p.codigo);
     onChange(
@@ -731,6 +738,10 @@ function Produtos({
           value={termo}
           onChange={setTermo}
           onEscolher={(c) => incluir(c)}
+          onCadastrarNovo={(t) => {
+            setCadastro(t);
+            setMsg(`Código "${t}" não encontrado. Cadastre o produto abaixo para incluir.`);
+          }}
           onKeyDown={(e) => e.key === "Enter" && incluir()}
           autoFocus
         />
@@ -739,6 +750,16 @@ function Produtos({
         </button>
       </div>
       {msg && <p className="mt-2 text-sm text-critical">{msg}</p>}
+      {cadastro !== null && (
+        <FormularioProdutoManual
+          termo={cadastro}
+          onSalvar={(p) => {
+            setCadastro(null);
+            incluir(p.codigo);
+          }}
+          onCancelar={() => setCadastro(null)}
+        />
+      )}
       <table className="mt-3 w-full text-sm">
         <thead className="bg-muted">
           <tr>
