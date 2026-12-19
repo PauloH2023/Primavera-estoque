@@ -613,7 +613,8 @@ function ImportarFichas({ nomes }: { nomes: Record<string, string> }) {
         <b>Código de Barras</b> · <b>Unid</b> (opcional: Quantas UN contém). A{" "}
         <b>Tabela de Conversão</b> do Cronos também serve (Código · UM Final · Fator Conversão ou
         Leitura). Sem a coluna Unid, o app deduz: 14 dígitos começando com 9 = FD-E; 13 dígitos =
-        UN. Inativos são ignorados e nada é apagado.
+        UN. Inativos são ignorados aqui e nada é apagado — para a planilha Tabela de Produtos
+        Cód. Barras (que mantém os inativos), use a aba <b>Códigos de barras</b>.
       </p>
       <div className="mt-3 flex flex-wrap gap-2">
         <input

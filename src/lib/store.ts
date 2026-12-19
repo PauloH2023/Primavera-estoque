@@ -442,6 +442,12 @@ export type Rules = {
 export type State = {
   /** Códigos de produtos descontinuados (fora de tudo). Editável em Configurações. */
   descontinuados: string[];
+  /**
+   * Códigos de produtos inativos no Chronos (a aba "Códigos de barras" alimenta).
+   * O código de barras continua registrado, mas o produto não aparece nas
+   * sugestões de novos lançamentos e a bipagem avisa que está inativo.
+   */
+  inativos: string[];
   /** Preço de venda por código (Inventário Geral / Tabela do Cronos). Sobrevive às atualizações diárias. */
   precos: Record<string, number>;
   produtos: Record<string, Product>;
@@ -515,6 +521,7 @@ export const defaultRules: Rules = {
 
 const defaultState: State = {
   descontinuados: DESCONTINUADOS_PADRAO,
+  inativos: [],
   precos: {},
   produtos: {},
   importacoes: [],
@@ -560,6 +567,7 @@ function load() {
           prioridade: { ...defaultRules.prioridade, ...p.rules?.prioridade },
         },
         // garante que dados salvos por versões antigas ganhem os campos novos
+        inativos: p.inativos ?? [],
         conferencias: p.conferencias ?? [],
         ajustes: p.ajustes ?? [],
         pallets: p.pallets ?? [],
@@ -728,6 +736,10 @@ export function getState() {
   load();
   return state;
 }
+
+/** O produto está inativo no Chronos? (o código de barras continua registrado) */
+export const produtoInativo = (codigo: string | null | undefined) =>
+  !!codigo && getState().inativos.includes(String(codigo).trim());
 
 /** Gera um identificador único. */
 export const uid = () =>

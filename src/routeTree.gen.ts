@@ -15,6 +15,7 @@ import { Route as AvariasRouteImport } from './routes/avarias'
 import { Route as CadastroRouteImport } from './routes/cadastro'
 import { Route as CadastrosRouteImport } from './routes/cadastros'
 import { Route as CoberturaRouteImport } from './routes/cobertura'
+import { Route as CodigosBarrasRouteImport } from './routes/codigos-barras'
 import { Route as ConferenciaRouteImport } from './routes/conferencia'
 import { Route as ConfiguracoesRouteImport } from './routes/configuracoes'
 import { Route as DevolucoesRouteImport } from './routes/devolucoes'
@@ -58,6 +59,11 @@ const CadastrosRoute = CadastrosRouteImport.update({
 const CoberturaRoute = CoberturaRouteImport.update({
   id: '/cobertura',
   path: '/cobertura',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CodigosBarrasRoute = CodigosBarrasRouteImport.update({
+  id: '/codigos-barras',
+  path: '/codigos-barras',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConferenciaRoute = ConferenciaRouteImport.update({
@@ -138,6 +144,7 @@ export interface FileRoutesByFullPath {
   '/cadastro': typeof CadastroRoute
   '/cadastros': typeof CadastrosRoute
   '/cobertura': typeof CoberturaRoute
+  '/codigos-barras': typeof CodigosBarrasRoute
   '/conferencia': typeof ConferenciaRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/devolucoes': typeof DevolucoesRoute
@@ -160,6 +167,7 @@ export interface FileRoutesByTo {
   '/cadastro': typeof CadastroRoute
   '/cadastros': typeof CadastrosRoute
   '/cobertura': typeof CoberturaRoute
+  '/codigos-barras': typeof CodigosBarrasRoute
   '/conferencia': typeof ConferenciaRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/devolucoes': typeof DevolucoesRoute
@@ -183,6 +191,7 @@ export interface FileRoutesById {
   '/cadastro': typeof CadastroRoute
   '/cadastros': typeof CadastrosRoute
   '/cobertura': typeof CoberturaRoute
+  '/codigos-barras': typeof CodigosBarrasRoute
   '/conferencia': typeof ConferenciaRoute
   '/configuracoes': typeof ConfiguracoesRoute
   '/devolucoes': typeof DevolucoesRoute
@@ -207,6 +216,7 @@ export interface FileRouteTypes {
     | '/cadastro'
     | '/cadastros'
     | '/cobertura'
+    | '/codigos-barras'
     | '/conferencia'
     | '/configuracoes'
     | '/devolucoes'
@@ -229,6 +239,7 @@ export interface FileRouteTypes {
     | '/cadastro'
     | '/cadastros'
     | '/cobertura'
+    | '/codigos-barras'
     | '/conferencia'
     | '/configuracoes'
     | '/devolucoes'
@@ -251,6 +262,7 @@ export interface FileRouteTypes {
     | '/cadastro'
     | '/cadastros'
     | '/cobertura'
+    | '/codigos-barras'
     | '/conferencia'
     | '/configuracoes'
     | '/devolucoes'
@@ -274,6 +286,7 @@ export interface RootRouteChildren {
   CadastroRoute: typeof CadastroRoute
   CadastrosRoute: typeof CadastrosRoute
   CoberturaRoute: typeof CoberturaRoute
+  CodigosBarrasRoute: typeof CodigosBarrasRoute
   ConferenciaRoute: typeof ConferenciaRoute
   ConfiguracoesRoute: typeof ConfiguracoesRoute
   DevolucoesRoute: typeof DevolucoesRoute
@@ -332,6 +345,13 @@ declare module '@tanstack/react-router' {
       path: '/cobertura'
       fullPath: '/cobertura'
       preLoaderRoute: typeof CoberturaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/codigos-barras': {
+      id: '/codigos-barras'
+      path: '/codigos-barras'
+      fullPath: '/codigos-barras'
+      preLoaderRoute: typeof CodigosBarrasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/conferencia': {
@@ -442,6 +462,7 @@ const rootRouteChildren: RootRouteChildren = {
   CadastroRoute: CadastroRoute,
   CadastrosRoute: CadastrosRoute,
   CoberturaRoute: CoberturaRoute,
+  CodigosBarrasRoute: CodigosBarrasRoute,
   ConferenciaRoute: ConferenciaRoute,
   ConfiguracoesRoute: ConfiguracoesRoute,
   DevolucoesRoute: DevolucoesRoute,

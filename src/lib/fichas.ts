@@ -525,6 +525,257 @@ export function aplicarFichas(mudancas: MudancaFicha[], arquivo: string) {
   return n;
 }
 
+/* ----------------- Tabela de Produtos Cód. Barras (planilha) ----------------- */
+
+/**
+ * Uma linha da "TABELA DE PRODUTOS COD BARRAS" do Cronos:
+ * Inativo | Código | Nome do Produto | Estoque | Cód. Barras.
+ * A coluna Estoque é IGNORADA (o Chronos é a fonte da verdade do estoque).
+ * Diferente da importação da aba "Código de Barras" (lerLinhas), esta
+ * MANTÉM os inativos: o código fica registrado e o produto entra na lista
+ * de inativos (não aparece nas buscas de novos lançamentos, mas a bipagem
+ * avisa que está inativo).
+ */
+export type LinhaTabelaBarras = {
+  linha: number;
+  codigo: string; // código do produto no Cronos
+  nome: string; // nome como está na planilha (só para a prévia)
+  inativo: boolean;
+  barras: string; // só números, sem espaços
+};
+
+/** Lê a planilha no formato da Tabela de Produtos Cód. Barras. */
+export async function lerPlanilhaTabelaBarras(file: File) {
+  const wb = XLSX.read(await file.arrayBuffer(), { type: "array" });
+  let erro: Error | null = null;
+  for (const nome of wb.SheetNames) {
+    const ws = wb.Sheets[nome];
+    if (!ws) continue;
+    try {
+      return lerTabelaBarras(
+        XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, defval: "", raw: true }),
+      );
+    } catch (e) {
+      erro = e as Error;
+    }
+  }
+  throw erro ?? new Error("A planilha está vazia.");
+}
+
+/** Parte separada para poder testar sem arquivo. */
+export function lerTabelaBarras(rows: unknown[][]): {
+  linhas: LinhaTabelaBarras[];
+  ignoradas: number;
+} {
+  const hi = rows
+    .slice(0, 15)
+    .findIndex(
+      (r) =>
+        r.some((c) => chave(c) === "codigo") &&
+        r.some((c) => ALIAS.barras.includes(chave(c))),
+    );
+  if (hi < 0)
+    throw new Error('Não encontrei as colunas "Código" e "Cód. Barras" nas primeiras linhas da planilha.');
+  const head = rows[hi]!.map(chave);
+  const cCodigo = head.indexOf("codigo");
+  const cNome = head.findIndex((h) =>
+    ["nomedoproduto", "nomeproduto", "produto", "descricao", "nome"].includes(h),
+  );
+  const cBarras = head.findIndex((h) => ALIAS.barras.includes(h));
+  const cInativo = head.indexOf("inativo");
+  const sim = (v: unknown) => ["verdadeiro", "sim", "true", "1", "x", "s"].includes(chave(v));
+  const linhas: LinhaTabelaBarras[] = [];
+  let ignoradas = 0;
+  rows.slice(hi + 1).forEach((r, i) => {
+    const codigo = String(r[cCodigo] ?? "")
+      .trim()
+      .replace(/\.0+$/, "");
+    const nome = cNome >= 0 ? String(r[cNome] ?? "").trim() : "";
+    const barras = cBarras >= 0 ? normalizarGtin(r[cBarras]) : "";
+    if (!codigo && !nome && !barras) {
+      ignoradas++; // linha em branco
+      return;
+    }
+    if (!nome && !barras) {
+      ignoradas++; // só o código, sem nome nem barras: não há o que registrar
+      return;
+    }
+    if (!codigo) {
+      ignoradas++; // sem código do produto: não dá para registrar
+      return;
+    }
+    linhas.push({
+      linha: hi + i + 2,
+      codigo,
+      nome,
+      inativo: cInativo >= 0 ? sim(r[cInativo]) : false,
+      barras,
+    });
+  });
+  return { linhas, ignoradas };
+}
+
+export type PreviaTabelaBarras = {
+  arquivo: string;
+  /** códigos de barras que não existiam em nenhum produto */
+  novos: number;
+  /** códigos somados a produtos que já tinham pelo menos um código */
+  atualizados: number;
+  /** linhas cujo código já estava registrado igual */
+  jaEstavam: number;
+  /** produtos da planilha que não estão no cadastro (o código é salvo mesmo assim) */
+  semCadastro: { codigo: string; nome: string }[];
+  /** produtos marcados inativos na planilha */
+  inativos: number;
+  /** produtos que estavam inativos e a planilha marca como ativos */
+  reativados: number;
+  /** linhas recusadas (motivo) */
+  recusados: string[];
+  /** linhas em branco ou sem código, ignoradas na leitura */
+  ignoradas: number;
+  /** fichas resultantes (só as que mudam) */
+  fichas: Record<string, DadosFicha>;
+  /** lista final de códigos inativos */
+  inativosNovos: string[];
+};
+
+const cloneFicha = (f?: FichaProduto): DadosFicha => ({
+  codigos: (f?.codigos ?? []).map((x) => ({ ...x })),
+  conversoes: { ...(f?.conversoes ?? {}) },
+  endereco: f?.endereco ?? "",
+  maximo: f?.maximo ?? null,
+  observacao: f?.observacao ?? "",
+});
+
+/**
+ * Compara a planilha com o que já existe. Nada é apagado: códigos novos são
+ * ACRESCENTADOS à ficha do produto. Produtos fora do cadastro têm o código
+ * salvo mesmo assim (aparecem como "sem cadastro" na aba, até alguém
+ * cadastrar o produto). A coluna Estoque não é usada.
+ */
+export function previaTabelaBarras(
+  arquivo: string,
+  linhas: LinhaTabelaBarras[],
+  ignoradas: number,
+  produtos: Record<string, { nome: string }>,
+  atuais: Record<string, FichaProduto>,
+  inativosAtuais: string[],
+): PreviaTabelaBarras {
+  const out: PreviaTabelaBarras = {
+    arquivo,
+    novos: 0,
+    atualizados: 0,
+    jaEstavam: 0,
+    semCadastro: [],
+    inativos: 0,
+    reativados: 0,
+    recusados: [],
+    ignoradas,
+    fichas: {},
+    inativosNovos: [...inativosAtuais],
+  };
+  const dono = new Map<string, string>();
+  for (const [cod, f] of Object.entries(atuais))
+    for (const c of f.codigos) dono.set(c.codigo, cod);
+  const semCadastroVistos = new Set<string>();
+
+  for (const l of linhas) {
+    // Inativo: marca (ou mantém) e registra o código do mesmo jeito
+    if (l.inativo) {
+      out.inativos++;
+      if (!out.inativosNovos.includes(l.codigo)) out.inativosNovos.push(l.codigo);
+    } else if (out.inativosNovos.includes(l.codigo)) {
+      out.inativosNovos = out.inativosNovos.filter((c) => c !== l.codigo);
+      out.reativados++;
+    }
+    if (!produtos[l.codigo] && !semCadastroVistos.has(l.codigo)) {
+      semCadastroVistos.add(l.codigo);
+      out.semCadastro.push({ codigo: l.codigo, nome: l.nome });
+    }
+    if (!l.barras) {
+      out.recusados.push(`Linha ${l.linha}: produto ${l.codigo} sem código de barras`);
+      continue;
+    }
+    if (!codigoAceito(l.barras)) {
+      out.recusados.push(
+        `Linha ${l.linha}: código de barras "${l.barras}" inválido (só números, 6 a 14 dígitos)`,
+      );
+      continue;
+    }
+    if (dono.has(l.barras) && dono.get(l.barras) !== l.codigo) {
+      out.recusados.push(
+        `Linha ${l.linha}: código ${l.barras} já pertence ao produto ${dono.get(l.barras)}`,
+      );
+      continue;
+    }
+    const tinhaCodigo = (atuais[l.codigo]?.codigos.length ?? 0) > 0;
+    const base = out.fichas[l.codigo] ?? cloneFicha(atuais[l.codigo]);
+    if (base.codigos.some((x) => x.codigo === l.barras)) {
+      out.jaEstavam++;
+      continue;
+    }
+    // A planilha não diz a embalagem: deduz pelo formato (14 dígitos com 9 = FD-E,
+    // 13 dígitos = UN); sem dedução, vale UN. O usuário corrige na aba, se precisar.
+    const unid = deduzirUnid(l.barras) || "UN";
+    base.codigos.push({
+      codigo: l.barras,
+      unid,
+      fator: fatorPadrao(unid) ?? (unid === "UN" ? 1 : null),
+    });
+    out.fichas[l.codigo] = base;
+    dono.set(l.barras, l.codigo);
+    if (tinhaCodigo) out.atualizados++;
+    else out.novos++;
+  }
+  return out;
+}
+
+/** Grava a prévia: junta os códigos às fichas, atualiza os inativos e registra no histórico de importações. */
+export function aplicarTabelaBarras(p: PreviaTabelaBarras) {
+  const quando = new Date().toISOString();
+  const quem = getState().rules.usuario || "Auxiliar de Logística";
+  setState((s) => {
+    const fichas = { ...s.fichas };
+    for (const [cod, d] of Object.entries(p.fichas)) {
+      const atual = fichas[cod] ?? vazia();
+      const novos = d.codigos.filter((c) => !atual.codigos.some((x) => x.codigo === c.codigo));
+      fichas[cod] = {
+        ...atual,
+        ...d,
+        atualizadoEm: quando,
+        historico: [
+          ...atual.historico,
+          {
+            data: quando,
+            usuario: quem,
+            acao: `Importado da planilha ${p.arquivo} · ${novos.map((c) => `+ código ${c.codigo} (${c.unid})`).join(" · ")}`,
+          },
+        ],
+      };
+    }
+    return {
+      ...s,
+      fichas,
+      inativos: p.inativosNovos,
+      importacoes: [
+        {
+          id: crypto.randomUUID(),
+          arquivo: p.arquivo,
+          data: quando,
+          usuario: quem,
+          tipo: "Códigos de barras (Tabela de Produtos)",
+          registros: p.novos + p.atualizados + p.jaEstavam,
+          novos: p.novos,
+          atualizados: p.atualizados,
+          ignorados: p.recusados.length,
+          erros: p.recusados,
+        },
+        ...s.importacoes,
+      ],
+    };
+  });
+}
+
 /* ----------------------------- Planilha modelo ----------------------------- */
 
 /**

@@ -7,7 +7,7 @@ import { Check, FileText, Plus, ScanBarcode, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { ListaBusca } from "@/components/ListaBusca";
 import { separarMultiplicador } from "@/lib/fichas";
-import { lerCodigo } from "@/lib/operacao";
+import { avisoInativo, lerCodigo } from "@/lib/operacao";
 import {
   EMBALAGENS_RECEBIDAS,
   abrirFicha,
@@ -177,7 +177,12 @@ function FichaAberta({ f, produtos }: { f: FichaRecebimento; produtos: Product[]
     if (!t) return;
     const m = separarMultiplicador(t);
     const lido = lerCodigo(m ? m.codigo : t);
-    if (!lido) return setMsg(`Código "${m ? m.codigo : t}" não encontrado.`);
+    if (!lido)
+      return setMsg(
+        avisoInativo(m ? m.codigo : t) ?? `Código "${m ? m.codigo : t}" não encontrado.`,
+      );
+    if (lido.inativo)
+      return setMsg(`"${lido.produto.nome}" está inativo no Chronos — não dá para lançar.`);
     const col = colunaDaEmbalagem(lido.embalagem);
     somarItem(f.id, lido.produto, { [col]: m ? m.qtd : 1 });
     setMsg(`+${m ? m.qtd : 1} ${col} · ${lido.produto.nome}`);

@@ -22,6 +22,7 @@ import { AppShell, EmptyData, LevelBadge } from "@/components/AppShell";
 import {
   abrirConferencia,
   acharProduto,
+  avisoInativo,
   finalizarConferencia,
   lerCodigo,
   registrarContagem,
@@ -124,7 +125,14 @@ function Conferencia() {
     }
     const lido = lerCodigo(mult.codigo);
     if (!lido) {
-      setErro(`Código "${mult.codigo}" não encontrado no estoque importado.`);
+      setErro(
+        avisoInativo(mult.codigo) ??
+          `Código "${mult.codigo}" não encontrado no estoque importado.`,
+      );
+      return;
+    }
+    if (lido.inativo) {
+      setErro(`"${lido.produto.nome}" está inativo no Chronos — não dá para lançar.`);
       return;
     }
     const q = mult.qtd;
