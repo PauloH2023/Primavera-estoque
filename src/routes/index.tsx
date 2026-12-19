@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { Saudacao } from "@/components/Saudacao";
 import { GraficoAvariasDevolucoes } from "@/components/GraficosOcorrencias";
 import { recebimentosPorDia } from "@/lib/recebimento";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ArrowRight,
   Boxes,
@@ -42,6 +42,7 @@ import {
   type Gravidade,
 } from "@/lib/painel";
 import { NumeroAnimado } from "@/components/Movimento";
+import { BotaoPdfGrafico } from "@/components/BotaoPdfGrafico";
 import { AppShell, EmptyData, LevelBadge, levelClass } from "@/components/AppShell";
 import {
   dailyReport,
@@ -288,6 +289,43 @@ function Dashboard() {
   const emFalta = situacao.filter((x) => x.chave !== "minimo").reduce((t, x) => t + x.produtos, 0);
   const navegar = useNavigate();
   const recebidos = useMemo(() => recebimentosPorDia(s.recebimentos ?? []), [s.recebimentos]);
+
+  // Refs dos gráficos (o botão de PDF de cada card aponta para o seu).
+  const refFluxo = useRef<HTMLDivElement>(null);
+  const refEvolucao = useRef<HTMLDivElement>(null);
+  const refRuptura = useRef<HTMLDivElement>(null);
+  const refSituacao = useRef<HTMLDivElement>(null);
+  const refRecebidos = useRef<HTMLDivElement>(null);
+
+  // Legendas dos gráficos: as mesmas que aparecem embaixo de cada um, e que
+  // vão junto no PDF (a legenda em HTML não faz parte do SVG do gráfico).
+  const legendaFluxo = [
+    { cor: "var(--neon-verde)", texto: "Entradas: unidades que chegaram ao estoque" },
+    { cor: "var(--neon-vermelho)", texto: "Saídas: unidades que saíram (vendas, ajustes)" },
+  ];
+  const legendaEvolucao = [
+    { cor: "var(--neon-azul)", texto: "Unidades em estoque (escala da esquerda)" },
+    { cor: "var(--neon-ambar)", texto: "Produtos zerados (escala da direita)" },
+  ];
+  const legendaRuptura = [
+    {
+      cor: corGravidade.critico,
+      texto: `Crítico: acaba em até ${s.rules.cobertura.critico} dias`,
+    },
+    {
+      cor: corGravidade.atencao,
+      texto: `Atenção: acaba em até ${s.rules.cobertura.atencao} dias`,
+    },
+  ];
+  const legendaSituacao = [
+    { cor: corSituacao.negativos, texto: "Negativos: saldo abaixo de zero (corrigir no Cronos)" },
+    { cor: corSituacao.zerados, texto: "Zerados: sem nenhuma unidade" },
+    { cor: corSituacao.minimo, texto: "Abaixo do mínimo: tem estoque, mas menos que o mínimo" },
+  ];
+  const legendaRecebidos = [
+    { cor: "var(--neon-azul)", texto: "Pallets recebidos no dia (escala da esquerda)" },
+    { cor: "var(--neon-verde)", texto: "Unidades recebidas no dia (escala da direita)" },
+  ];
   const acc = useMemo(() => acuracidade(s), [s]);
   const div = useMemo(() => divergencias(s, a), [s, a]);
   const recentes = useMemo(() => {
@@ -424,11 +462,19 @@ function Dashboard() {
             <Painel
               titulo="Entradas × saídas"
               sub="Quanto entrou e quanto saiu entre uma atualização e a seguinte"
+              acao={
+                <BotaoPdfGrafico
+                  titulo="Entradas × saídas"
+                  arquivo="entradas-x-saidas"
+                  alvo={refFluxo}
+                  legenda={legendaFluxo}
+                />
+              }
             >
               {fluxo.length === 0 ? (
                 <SemDados texto="Aparece a partir da 2ª atualização do estoque." />
               ) : (
-                <div className="grafico-neon">
+                <div className="grafico-neon" ref={refFluxo}>
                   <ResponsiveContainer width="100%" height={240}>
                     <BarChart data={fluxo} margin={{ left: -10, right: 8, top: 8 }}>
                       <CartesianGrid
@@ -459,21 +505,24 @@ function Dashboard() {
                   </ResponsiveContainer>
                 </div>
               )}
-              <Legenda
-                itens={[
-                  { cor: "var(--neon-verde)", texto: "Entradas: unidades que chegaram ao estoque" },
-                  {
-                    cor: "var(--neon-vermelho)",
-                    texto: "Saídas: unidades que saíram (vendas, ajustes)",
-                  },
-                ]}
-              />
+              <Legenda itens={legendaFluxo} />
             </Painel>
-            <Painel titulo="Evolução do estoque" sub="Como o estoque mudou a cada atualização">
+            <Painel
+              titulo="Evolução do estoque"
+              sub="Como o estoque mudou a cada atualização"
+              acao={
+                <BotaoPdfGrafico
+                  titulo="Evolução do estoque"
+                  arquivo="evolucao-do-estoque"
+                  alvo={refEvolucao}
+                  legenda={legendaEvolucao}
+                />
+              }
+            >
               {evolucao.length < 2 ? (
                 <SemDados texto="Aparece a partir da 2ª atualização do estoque." />
               ) : (
-                <div className="grafico-neon">
+                <div className="grafico-neon" ref={refEvolucao}>
                   <ResponsiveContainer width="100%" height={240}>
                     <LineChart data={evolucao} margin={{ left: -10, right: 8, top: 8 }}>
                       <CartesianGrid
@@ -526,12 +575,7 @@ function Dashboard() {
                   </ResponsiveContainer>
                 </div>
               )}
-              <Legenda
-                itens={[
-                  { cor: "var(--neon-azul)", texto: "Unidades em estoque (escala da esquerda)" },
-                  { cor: "var(--neon-ambar)", texto: "Produtos zerados (escala da direita)" },
-                ]}
-              />
+              <Legenda itens={legendaEvolucao} />
             </Painel>
           </div>
 
@@ -541,9 +585,17 @@ function Dashboard() {
               sub="Quantos dias o estoque aguenta com a venda média — só produtos em UN"
               className="xl:col-span-2"
               acao={
-                <Link to="/cobertura" className="text-sm text-primary hover:underline">
-                  Ver cobertura →
-                </Link>
+                <span className="flex items-center gap-2">
+                  <BotaoPdfGrafico
+                    titulo="Produtos críticos e com risco de ruptura"
+                    arquivo="produtos-criticos-e-com-risco-de-ruptura"
+                    alvo={refRuptura}
+                    legenda={legendaRuptura}
+                  />
+                  <Link to="/cobertura" className="text-sm text-primary hover:underline">
+                    Ver cobertura →
+                  </Link>
+                </span>
               }
             >
               {emFalta > 0 && (
@@ -561,7 +613,7 @@ function Dashboard() {
               {ruptura.length === 0 ? (
                 <SemDados texto="Nenhum produto com estoque perto de acabar. ✅" />
               ) : (
-                <div className="grafico-neon">
+                <div className="grafico-neon" ref={refRuptura}>
                   <ResponsiveContainer width="100%" height={Math.max(180, ruptura.length * 34)}>
                     <BarChart data={ruptura} layout="vertical" margin={{ left: 8, right: 110 }}>
                       <CartesianGrid
@@ -640,16 +692,7 @@ function Dashboard() {
                 </div>
               )}
               <Legenda
-                itens={[
-                  {
-                    cor: corGravidade.critico,
-                    texto: `Crítico: acaba em até ${s.rules.cobertura.critico} dias`,
-                  },
-                  {
-                    cor: corGravidade.atencao,
-                    texto: `Atenção: acaba em até ${s.rules.cobertura.atencao} dias`,
-                  },
-                ]}
+                itens={legendaRuptura}
                 nota="Cada barra = quantos dias o estoque ainda aguenta, vendendo a média de hoje (contando para baixo). Produtos sem venda registrada não entram; os que já acabaram aparecem no aviso vermelho acima."
               />
             </Painel>
@@ -657,8 +700,16 @@ function Dashboard() {
               <Painel
                 titulo="Situação do estoque"
                 sub="Só produtos em UN · clique para ver a lista"
+                acao={
+                  <BotaoPdfGrafico
+                    titulo="Situação do estoque"
+                    arquivo="situacao-do-estoque"
+                    alvo={refSituacao}
+                    legenda={legendaSituacao}
+                  />
+                }
               >
-                <div className="grafico-neon">
+                <div className="grafico-neon" ref={refSituacao}>
                   <ResponsiveContainer width="100%" height={170}>
                     <BarChart data={situacao} margin={{ left: -18, right: 8, top: 18 }}>
                       <CartesianGrid
@@ -707,19 +758,7 @@ function Dashboard() {
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
-                <Legenda
-                  itens={[
-                    {
-                      cor: corSituacao.negativos,
-                      texto: "Negativos: saldo abaixo de zero (corrigir no Cronos)",
-                    },
-                    { cor: corSituacao.zerados, texto: "Zerados: sem nenhuma unidade" },
-                    {
-                      cor: corSituacao.minimo,
-                      texto: "Abaixo do mínimo: tem estoque, mas menos que o mínimo",
-                    },
-                  ]}
-                />
+                <Legenda itens={legendaSituacao} />
               </Painel>
               <Painel titulo="Saúde do estoque" sub="Acuracidade, giro e cobertura">
                 <div className="space-y-3">
@@ -777,15 +816,23 @@ function Dashboard() {
             titulo="Recebimentos da produção"
             sub="Pallets e unidades recebidos por dia (fichas finalizadas) — últimos 14 dias"
             acao={
-              <Link to="/producao" className="text-sm text-primary hover:underline">
-                Abrir recebimento →
-              </Link>
+              <span className="flex items-center gap-2">
+                <BotaoPdfGrafico
+                  titulo="Recebimentos da produção"
+                  arquivo="recebimentos-da-producao"
+                  alvo={refRecebidos}
+                  legenda={legendaRecebidos}
+                />
+                <Link to="/producao" className="text-sm text-primary hover:underline">
+                  Abrir recebimento →
+                </Link>
+              </span>
             }
           >
             {recebidos.every((d) => d.fichas === 0) ? (
               <SemDados texto="Nenhuma ficha de recebimento finalizada nos últimos 14 dias." />
             ) : (
-              <div className="grafico-neon">
+              <div className="grafico-neon" ref={refRecebidos}>
                 <ResponsiveContainer width="100%" height={230}>
                   <ComposedChart
                     data={recebidos}
@@ -849,13 +896,7 @@ function Dashboard() {
               </div>
             )}
             <Legenda
-              itens={[
-                { cor: "var(--neon-azul)", texto: "Pallets recebidos no dia (escala da esquerda)" },
-                {
-                  cor: "var(--neon-verde)",
-                  texto: "Unidades recebidas no dia (escala da direita)",
-                },
-              ]}
+              itens={legendaRecebidos}
               nota={`No período: ${num(recebidos.reduce((t, d) => t + d.pallets, 0))} pallet(s) e ${num(recebidos.reduce((t, d) => t + d.unidades, 0))} unidades em ${recebidos.reduce((t, d) => t + d.fichas, 0)} ficha(s).`}
             />
           </Painel>

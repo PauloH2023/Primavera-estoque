@@ -3,7 +3,7 @@
  * Todos os números vêm das ocorrências registradas neste computador; quando o
  * período está vazio, a tela avisa em vez de desenhar um gráfico fictício.
  */
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { BarChart3 } from "lucide-react";
 import {
   Bar,
@@ -20,6 +20,7 @@ import {
   YAxis,
 } from "recharts";
 import { ABERTAS } from "@/components/OcorrenciaUI";
+import { BotaoPdfGrafico } from "@/components/BotaoPdfGrafico";
 import type { Ocorrencia } from "@/lib/store";
 
 type Periodo = 7 | 30 | 90;
@@ -57,6 +58,11 @@ export function GraficosOcorrencias({
 }) {
   const [periodo, setPeriodo] = useState<Periodo>(30);
   const nome = tipo === "avaria" ? "avarias" : "devoluções";
+
+  // Refs dos gráficos (o botão de PDF de cada card aponta para o seu).
+  const refEvolucao = useRef<HTMLDivElement>(null);
+  const refSituacao = useRef<HTMLDivElement>(null);
+  const refCategorias = useRef<HTMLDivElement>(null);
 
   const dados = useMemo(() => {
     const hoje = new Date();
@@ -162,12 +168,20 @@ export function GraficosOcorrencias({
                   Quantidade de {nome} registradas em cada dia
                 </p>
               </div>
-              <span className="rounded-full bg-secondary px-3 py-1 font-mono text-xs font-semibold">
-                {dados.registros.length} no período
+              <span className="flex items-center gap-2">
+                <BotaoPdfGrafico
+                  titulo="Evolução diária"
+                  arquivo={`evolucao-diaria-${nome}`}
+                  alvo={refEvolucao}
+                />
+                <span className="rounded-full bg-secondary px-3 py-1 font-mono text-xs font-semibold">
+                  {dados.registros.length} no período
+                </span>
               </span>
             </div>
             <div
               className="grafico-neon"
+              ref={refEvolucao}
               role="img"
               aria-label={`Evolução diária de ${nome}: ${dados.registros.length} registros no período`}
             >
@@ -204,12 +218,22 @@ export function GraficosOcorrencias({
           </article>
 
           <article className="card p-4">
-            <h3 className="font-semibold">Situação dos registros</h3>
-            <p className="mb-2 text-xs text-muted-foreground">
-              O que está em aberto, concluído ou cancelado
-            </p>
+            <div className="mb-2 flex items-start justify-between gap-2">
+              <div>
+                <h3 className="font-semibold">Situação dos registros</h3>
+                <p className="text-xs text-muted-foreground">
+                  O que está em aberto, concluído ou cancelado
+                </p>
+              </div>
+              <BotaoPdfGrafico
+                titulo="Situação dos registros"
+                arquivo={`situacao-dos-registros-${nome}`}
+                alvo={refSituacao}
+              />
+            </div>
             <div
               className="grafico-neon"
+              ref={refSituacao}
               role="img"
               aria-label={dados.situacao.map((s) => `${s.nome}: ${s.total}`).join("; ")}
             >
@@ -241,14 +265,28 @@ export function GraficosOcorrencias({
           </article>
 
           <article className="card p-4">
-            <h3 className="font-semibold">
-              {tipo === "avaria" ? "Principais tipos de avaria" : "Principais motivos"}
-            </h3>
-            <p className="mb-2 text-xs text-muted-foreground">
-              Até 6 categorias com mais registros no período
-            </p>
+            <div className="mb-2 flex items-start justify-between gap-2">
+              <div>
+                <h3 className="font-semibold">
+                  {tipo === "avaria" ? "Principais tipos de avaria" : "Principais motivos"}
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Até 6 categorias com mais registros no período
+                </p>
+              </div>
+              <BotaoPdfGrafico
+                titulo={
+                  tipo === "avaria" ? "Principais tipos de avaria" : "Principais motivos"
+                }
+                arquivo={
+                  tipo === "avaria" ? "principais-tipos-de-avaria" : "principais-motivos"
+                }
+                alvo={refCategorias}
+              />
+            </div>
             <div
               className="grafico-neon"
+              ref={refCategorias}
               role="img"
               aria-label={dados.categorias.map((c) => `${c.nome}: ${c.total}`).join("; ")}
             >
@@ -308,6 +346,11 @@ export function GraficosOcorrencias({
  */
 export function GraficoAvariasDevolucoes({ ocorrencias }: { ocorrencias: Ocorrencia[] }) {
   const [periodo, setPeriodo] = useState<Periodo>(30);
+
+  // Refs dos gráficos (o botão de PDF de cada card aponta para o seu).
+  const refEvolucao = useRef<HTMLDivElement>(null);
+  const refTotal = useRef<HTMLDivElement>(null);
+
   const dados = useMemo(() => {
     const hoje = new Date();
     hoje.setHours(0, 0, 0, 0);
@@ -370,8 +413,19 @@ export function GraficoAvariasDevolucoes({ ocorrencias }: { ocorrencias: Ocorren
       ) : (
         <div className="grid gap-4 xl:grid-cols-3">
           <article className="card p-4 xl:col-span-2">
-            <h3 className="mb-2 font-semibold">Evolução diária</h3>
-            <div className="grafico-neon" role="img" aria-label={dados.resumo.map((r) => `${r.nome}: ${r.total}`).join("; ")}>
+            <div className="mb-2 flex items-start justify-between gap-2">
+              <h3 className="font-semibold">Evolução diária</h3>
+              <BotaoPdfGrafico
+                titulo="Evolução diária de avarias e devoluções"
+                arquivo="evolucao-diaria-avarias-e-devolucoes"
+                alvo={refEvolucao}
+                legenda={[
+                  { cor: "var(--neon-vermelho)", texto: "Avarias" },
+                  { cor: "var(--neon-ambar)", texto: "Devoluções" },
+                ]}
+              />
+            </div>
+            <div className="grafico-neon" ref={refEvolucao} role="img" aria-label={dados.resumo.map((r) => `${r.nome}: ${r.total}`).join("; ")}>
               <ResponsiveContainer width="100%" height={240}>
                 <LineChart data={dados.evolucao} margin={{ left: -22, right: 14, top: 12 }}>
                   <CartesianGrid stroke="var(--border)" strokeDasharray="3 6" vertical={false} />
@@ -386,8 +440,15 @@ export function GraficoAvariasDevolucoes({ ocorrencias }: { ocorrencias: Ocorren
             </div>
           </article>
           <article className="card p-4">
-            <h3 className="mb-2 font-semibold">Total no período</h3>
-            <div className="grafico-neon" role="img" aria-label={dados.resumo.map((r) => `${r.nome}: ${r.total}, ${r.abertas} em aberto`).join("; ")}>
+            <div className="mb-2 flex items-start justify-between gap-2">
+              <h3 className="font-semibold">Total no período</h3>
+              <BotaoPdfGrafico
+                titulo="Total no período"
+                arquivo="total-no-periodo-avarias-e-devolucoes"
+                alvo={refTotal}
+              />
+            </div>
+            <div className="grafico-neon" ref={refTotal} role="img" aria-label={dados.resumo.map((r) => `${r.nome}: ${r.total}, ${r.abertas} em aberto`).join("; ")}>
               <ResponsiveContainer width="100%" height={200}>
                 <BarChart data={dados.resumo} margin={{ left: -22, right: 8, top: 22 }}>
                   <CartesianGrid stroke="var(--border)" strokeDasharray="3 6" vertical={false} />
