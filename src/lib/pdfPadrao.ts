@@ -66,8 +66,42 @@ const texto = (v: unknown) =>
   v == null ? "" : typeof v === "number" ? v.toLocaleString("pt-BR") : limpar(String(v));
 
 /**
+ * Colunas que somam no rodapé do PDF: as que têm pelo menos um número e
+ * nenhum texto ("" não conta). Preço unitário não soma — o total de preços
+ * unitários não faria sentido. Quantidades somam juntas: o total vale quando
+ * a lista é de um mesmo tipo de unidade; o rodapé usa o mesmo formato dos
+ * números da tabela.
+ */
+export function colunasTotais(
+  linhas: Record<string, unknown>[],
+  cols: string[],
+): Record<string, number> {
+  const totais: Record<string, number> = {};
+  for (const c of cols) {
+    if (/unit/i.test(c)) continue; // "Valor unitário": somar preço unitário não faz sentido
+    let soma = 0;
+    let achou = false;
+    let ok = true;
+    for (const l of linhas) {
+      const v = l[c];
+      if (v === "" || v == null) continue;
+      if (typeof v !== "number" || !Number.isFinite(v)) {
+        ok = false;
+        break;
+      }
+      soma += v;
+      achou = true;
+    }
+    if (ok && achou) totais[c] = +soma.toFixed(2);
+  }
+  return totais;
+}
+
+/**
  * PDF de uma lista (as mesmas linhas usadas no Excel: objetos com as colunas).
  * `filtros` vai no cabeçalho (ex.: "Situação: em aberto · Busca: NF 123").
+ * Quando alguma coluna numérica soma, o rodapé traz o total ("Total" na
+ * primeira coluna; colunas de texto ficam vazias).
  */
 export function montarPdfLista(
   titulo: string,
@@ -89,13 +123,30 @@ export function montarPdfLista(
     10,
     20,
   );
+  const totais = colunasTotais(linhas, cols);
+  const temTotal = Object.keys(totais).length > 0;
   autoTable(doc, {
     startY: 24,
     head: [cols.map(texto)],
     body: linhas.length
       ? linhas.map((l) => cols.map((c) => texto(l[c])))
       : [[...cols.map((_, i) => (i === 0 ? "Nenhum registro" : ""))]],
+    ...(temTotal
+      ? {
+          foot: [
+            cols.map((c, i) =>
+              c in totais ? texto(totais[c]) : i === 0 ? "Total" : "",
+            ),
+          ],
+        }
+      : {}),
     headStyles: { fillColor: VINHO, fontSize: cols.length > 10 ? 6.5 : 7.5 },
+    footStyles: {
+      fillColor: VINHO,
+      textColor: 255,
+      fontStyle: "bold",
+      fontSize: cols.length > 10 ? 6.5 : 7.5,
+    },
     styles: { fontSize: cols.length > 10 ? 6.5 : 7.5, cellPadding: 1.4, overflow: "linebreak" },
     margin: { top: 18, left: 8, right: 8 },
     willDrawPage: () => cabecalho(doc, titulo, direita),
@@ -183,6 +234,33 @@ export async function montarPdfOcorrencia(o: Ocorrencia) {
     theme: "grid",
   });
 
+  // Rodapé com o total da tabela de itens: o valor (R$) sempre soma; a
+  // quantidade só soma quando todos os itens usam a mesma unidade (somar UN
+  // com KG não faria sentido) — na devolução, sem unidade única não há rodapé.
+  const mesmaUnidade =
+    o.itens.length > 0 && o.itens.every((i) => i.unidade === o.itens[0]!.unidade);
+  const somaQtd = (f: (i: (typeof o.itens)[number]) => number | null | undefined) =>
+    +o.itens.reduce((t, i) => t + (f(i) ?? 0), 0).toFixed(2);
+  const peQtd = (n: number) =>
+    mesmaUnidade ? `${n.toLocaleString("pt-BR")} ${o.itens[0]!.unidade}` : "";
+  const peItens =
+    o.itens.length === 0
+      ? undefined
+      : o.tipo === "avaria"
+        ? [["Total", "", peQtd(somaQtd((i) => i.quantidade)), "", "", reais(valorEstimado(o))]]
+        : mesmaUnidade
+          ? [
+              [
+                "Total",
+                "",
+                peQtd(somaQtd((i) => i.quantidade)),
+                peQtd(somaQtd((i) => i.qtdConferida)),
+                "",
+                "",
+              ],
+            ]
+          : undefined;
+
   autoTable(doc, {
     startY: fim(doc) + 5,
     head: [
@@ -211,7 +289,9 @@ export async function montarPdfOcorrencia(o: Ocorrencia) {
             limpar(i.destino ? triagemLabel[i.destino] : "-"),
           ],
     ),
+    ...(peItens ? { foot: peItens } : {}),
     headStyles: { fillColor: VINHO },
+    footStyles: { fillColor: VINHO, textColor: 255, fontStyle: "bold", fontSize: 8 },
     styles: { fontSize: 8 },
     margin: { left: 10, right: 10, top: 18 },
   });

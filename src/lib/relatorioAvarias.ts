@@ -131,7 +131,19 @@ export function montarRelatorioAvarias(s: State, de: string, ate: string) {
       body: dados.length
         ? dados.map(([k, v]) => [limpar(k), v.qtd, reais(v.valor)])
         : [["Nenhuma", "", ""]],
+      ...(dados.length
+        ? {
+            foot: [
+              [
+                "Total",
+                dados.reduce((t, [, v]) => t + v.qtd, 0),
+                reais(dados.reduce((t, [, v]) => t + v.valor, 0)),
+              ],
+            ],
+          }
+        : {}),
       headStyles: { fillColor: VINHO },
+      footStyles: { fillColor: VINHO, textColor: 255, fontStyle: "bold" },
       styles: { fontSize: 8 },
       margin: { top: 18, left: x, right: 10 },
       tableWidth: 130,
@@ -185,6 +197,11 @@ export function montarRelatorioAvarias(s: State, de: string, ate: string) {
         ])
       : [["Nenhuma avaria no período", "", "", "", "", "", "", "", "", ""]],
     headStyles: { fillColor: VINHO },
+    // Rodapé com o valor total do período. A lista mostra também as
+    // canceladas, mas o total é só das válidas — o cabeçalho do relatório
+    // já diz "Canceladas fora dos totais".
+    ...(lista.length ? { foot: [["Total", "", "", "", "", "", "", "", reais(r.valor), ""]] } : {}),
+    footStyles: { fillColor: VINHO, textColor: 255, fontStyle: "bold", fontSize: 7 },
     styles: { fontSize: 7, cellPadding: 1.4 },
     columnStyles: {
       0: { cellWidth: 22 },

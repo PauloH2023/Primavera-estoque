@@ -88,3 +88,22 @@ export function clientePorDocumento(doc: string): ItemAux | null {
   if (!d) return null;
   return getState().cadastros.clientes.find((c) => c.documento === d) ?? null;
 }
+
+/**
+ * Destinatário da nota (a loja que comprou): preenche loja e vendedor.
+ * Se o cliente já está preenchido (veio da chave, pelo emitente), só completa
+ * o vendedor quando ele está vazio — o vendedor do destinatário é o que vale.
+ * Só funciona se a base de clientes tiver o vendedor daquele CNPJ (a aba
+ * GERAL completa os que faltam na base).
+ */
+export function patchDestinatario(
+  x: { clienteNome: string; clienteCodigo: string; vendedor: string },
+  dest: ItemAux,
+): { clienteNome?: string; clienteCodigo?: string; vendedor: string } {
+  if (x.clienteNome) return { vendedor: x.vendedor || dest.vendedor || "" };
+  return {
+    clienteNome: dest.nome,
+    clienteCodigo: dest.codigo,
+    vendedor: x.vendedor || dest.vendedor || "",
+  };
+}

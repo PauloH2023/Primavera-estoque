@@ -1,6 +1,6 @@
 /** Chave da NF-e (bipe da NF de devolução). Rode com: npm test */
 import { describe, expect, it } from "vitest";
-import { clientePorDocumento, dvChave, lerChaveNFe } from "@/lib/nfe";
+import { clientePorDocumento, dvChave, lerChaveNFe, patchDestinatario } from "@/lib/nfe";
 import { resetAll, setState } from "@/lib/store";
 
 // RN(24) · 12/2026 · CNPJ 12345678000190 · modelo 55 · série 1 · NF 4521 · emissão 1 · código 12345678
@@ -45,5 +45,45 @@ describe("NF de devolução pela chave", () => {
       },
     }));
     expect(clientePorDocumento("12.345.678/0001-90")?.codigo).toBe("C02583");
+  });
+});
+
+describe("vendedor do destinatário da nota", () => {
+  const loja = {
+    id: "1",
+    codigo: "C02583",
+    nome: "SUPERMERCADO SANTA RITA",
+    detalhe: "CAICÓ/RN",
+    documento: "12345678000190",
+    vendedor: "WEBERTON",
+    ativo: true,
+    criadoEm: "",
+    historico: [],
+  };
+
+  it("preenche o vendedor da loja quando ele está vazio (mesmo com cliente já preenchido)", () => {
+    expect(
+      patchDestinatario(
+        { clienteNome: "SUPERMERCADO SANTA RITA", clienteCodigo: "C02583", vendedor: "" },
+        loja,
+      ),
+    ).toEqual({ vendedor: "WEBERTON" });
+  });
+
+  it("não troca o vendedor quando ele já está preenchido", () => {
+    expect(
+      patchDestinatario(
+        { clienteNome: "SUPERMERCADO SANTA RITA", clienteCodigo: "C02583", vendedor: "ANA" },
+        loja,
+      ),
+    ).toEqual({ vendedor: "ANA" });
+  });
+
+  it("preenche loja, código e vendedor quando ainda não há cliente", () => {
+    expect(patchDestinatario({ clienteNome: "", clienteCodigo: "", vendedor: "" }, loja)).toEqual({
+      clienteNome: "SUPERMERCADO SANTA RITA",
+      clienteCodigo: "C02583",
+      vendedor: "WEBERTON",
+    });
   });
 });

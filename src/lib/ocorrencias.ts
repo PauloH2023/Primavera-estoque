@@ -98,8 +98,13 @@ export function proximoNumero(
   return `${prefixo}${String(maior + 1).padStart(4, "0")}`;
 }
 
+/** Valor de um item (quantidade × valor unitário). Sem valor unitário — ou com
+ * valor inválido (NaN, ex.: dígito antigo que o parser não entendia) — o item
+ * não tem valor: volta null em vez de contaminar o total com NaN. */
 export const valorItem = (i: ItemOcorrencia) =>
-  i.valorUnit == null ? null : +(i.quantidade * i.valorUnit).toFixed(2);
+  i.valorUnit == null || !Number.isFinite(i.valorUnit)
+    ? null
+    : +(i.quantidade * i.valorUnit).toFixed(2);
 
 /** Valor total estimado (só dos itens com valor unitário). */
 export const valorEstimado = (o: Pick<Ocorrencia, "itens">) =>

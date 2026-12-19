@@ -9,7 +9,7 @@
  * Ao publicar mudanças grandes, aumente a VERSAO para limpar as cópias antigas.
  * ============================================================================
  */
-const VERSAO = "primavera-estoque-v18";
+const VERSAO = "primavera-estoque-v19";
 const TELAS = [
   "/",
   "/tarefas",

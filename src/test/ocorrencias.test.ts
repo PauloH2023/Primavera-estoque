@@ -7,6 +7,7 @@ import {
   registrarOcorrencia,
   validarOcorrencia,
   valorEstimado,
+  valorItem,
   type DadosOcorrencia,
 } from "@/lib/ocorrencias";
 import { listarAvisos } from "@/lib/avisos";
@@ -81,6 +82,19 @@ describe("Avarias", () => {
     expect(proximoNumero("devolucao", getState().ocorrencias, new Date("2026-12-08"))).toBe(
       "DV-2026-0001",
     );
+  });
+
+  it("valor unitário inválido (NaN) não contamina o total estimado", () => {
+    const item = {
+      codigo: "1",
+      nome: "Pimenta 20g",
+      unidade: "UN",
+      quantidade: 3,
+      total: true,
+      valorUnit: Number("R$ 12,50".replace(",", ".")),
+    };
+    expect(valorItem(item)).toBeNull();
+    expect(valorEstimado({ itens: [item] })).toBe(0);
   });
 
   it("linha do tempo, cancelamento com motivo e situação final travada", () => {

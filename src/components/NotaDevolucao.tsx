@@ -6,7 +6,7 @@
 import { FileCode2, ScanBarcode } from "lucide-react";
 import { useRef, useState } from "react";
 import { lerXml } from "@/lib/analise/leitura";
-import { clientePorDocumento, formatarCnpj, lerChaveNFe } from "@/lib/nfe";
+import { clientePorDocumento, formatarCnpj, lerChaveNFe, patchDestinatario } from "@/lib/nfe";
 import type { DadosOcorrencia } from "@/lib/ocorrencias";
 import { getState, type ItemOcorrencia } from "@/lib/store";
 
@@ -82,15 +82,11 @@ export function NotaDevolucao({
       setChaveBipada(chaveXml);
       const vNF = /<vNF>\s*([\d.]+)\s*<\/vNF>/.exec(texto)?.[1];
       if (vNF) setD((x) => ({ ...x, valorNf: Math.round(Number(vNF) * 100) / 100 }));
-      // Destinatário da nota (cliente que comprou): preenche loja, código e vendedor se ainda vazios
+      // Destinatário da nota (a loja que comprou): preenche loja e vendedor.
+      // Se o cliente já veio da chave, só completa o vendedor quando vazio.
       const docDest = /<dest>[\s\S]*?<(?:CNPJ|CPF)>\s*(\d+)/.exec(texto)?.[1];
       const dest = docDest ? clientePorDocumento(docDest) : null;
-      if (dest)
-        setD((x) =>
-          x.clienteNome
-            ? { ...x, vendedor: x.vendedor || (x.clienteCodigo === dest.codigo ? dest.vendedor ?? "" : "") }
-            : { ...x, clienteNome: dest.nome, clienteCodigo: dest.codigo, vendedor: x.vendedor || dest.vendedor || "" },
-        );
+      if (dest) setD((x) => ({ ...x, ...patchDestinatario(x, dest) }));
       // Data de emissão da nota (dhEmi ou dEmi do XML)
       const emi = /<(?:dhEmi|dEmi)>\s*(\d{4}-\d{2}-\d{2})/.exec(texto)?.[1];
       if (emi) setD((x) => ({ ...x, emissaoNf: emi }));
