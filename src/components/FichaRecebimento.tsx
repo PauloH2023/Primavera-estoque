@@ -5,6 +5,7 @@
  */
 import { Check, FileText, Plus, ScanBarcode, Send, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { FormularioProdutoManual } from "@/components/FormularioProdutoManual";
 import { ListaBusca } from "@/components/ListaBusca";
 import { separarMultiplicador } from "@/lib/fichas";
 import { lerCodigo } from "@/lib/operacao";
@@ -171,13 +172,20 @@ function FichaAberta({ f, produtos }: { f: FichaRecebimento; produtos: Product[]
   const [bipe, setBipe] = useState("");
   const [pallets, setPallets] = useState("");
   const [msg, setMsg] = useState("");
+  // Produto que não existe: abre o cadastro manual em vez de só avisar.
+  const [cadastro, setCadastro] = useState<string | null>(null);
 
-  const lerBipe = () => {
-    const t = bipe.trim();
+  // (termoArg permite bipar de novo logo depois de cadastrar o produto)
+  const lerBipe = (termoArg?: string) => {
+    const t = (termoArg ?? bipe).trim();
     if (!t) return;
     const m = separarMultiplicador(t);
     const lido = lerCodigo(m ? m.codigo : t);
-    if (!lido) return setMsg(`Código "${m ? m.codigo : t}" não encontrado.`);
+    if (!lido) {
+      setMsg(`Código "${m ? m.codigo : t}" não encontrado. Cadastre o produto abaixo para incluir.`);
+      setCadastro(m ? m.codigo : t);
+      return;
+    }
     const col = colunaDaEmbalagem(lido.embalagem);
     somarItem(f.id, lido.produto, { [col]: m ? m.qtd : 1 });
     setMsg(`+${m ? m.qtd : 1} ${col} · ${lido.produto.nome}`);
@@ -302,6 +310,16 @@ function FichaAberta({ f, produtos }: { f: FichaRecebimento; produtos: Product[]
         </button>
       </div>
       {msg && <p className="mt-2 text-sm text-muted-foreground">{msg}</p>}
+      {cadastro !== null && (
+        <FormularioProdutoManual
+          termo={cadastro}
+          onSalvar={(p) => {
+            setCadastro(null);
+            lerBipe(p.codigo);
+          }}
+          onCancelar={() => setCadastro(null)}
+        />
+      )}
 
       {f.itens.length > 0 && (
         <div className="mt-4 overflow-x-auto">

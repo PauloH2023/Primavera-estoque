@@ -19,6 +19,7 @@ import { Check, Wrench } from "lucide-react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AppShell, EmptyData, LevelBadge } from "@/components/AppShell";
+import { FormularioProdutoManual } from "@/components/FormularioProdutoManual";
 import {
   abrirConferencia,
   acharProduto,
@@ -80,6 +81,8 @@ function Conferencia() {
   const [erro, setErro] = useState("");
   const [obs, setObs] = useState("");
   const [aviso, setAviso] = useState("");
+  // Produto que não existe: abre o cadastro manual em vez de só avisar.
+  const [cadastro, setCadastro] = useState<string | null>(null);
   const refCodigo = useRef<HTMLInputElement>(null);
   const refQtd = useRef<HTMLInputElement>(null);
 
@@ -113,18 +116,21 @@ function Conferencia() {
     );
 
   // Passo 1: localizar o produto pelo código ou GTIN de qualquer embalagem
-  const buscar = () => {
+  // (termoArg permite buscar de novo logo depois de cadastrar o produto)
+  const buscar = (termoArg?: string) => {
+    const t = termoArg ?? termo;
     setErro("");
     setAviso("");
     // "150*código" = 150 da embalagem bipada
-    const mult = separarMultiplicador(termo);
+    const mult = separarMultiplicador(t);
     if (!mult) {
       setErro("Multiplicador inválido. Use, por exemplo, 150* e bipe o código.");
       return;
     }
     const lido = lerCodigo(mult.codigo);
     if (!lido) {
-      setErro(`Código "${mult.codigo}" não encontrado no estoque importado.`);
+      setErro(`Código "${mult.codigo}" não encontrado no estoque importado. Cadastre o produto abaixo para continuar.`);
+      setCadastro(mult.codigo);
       return;
     }
     const q = mult.qtd;
@@ -152,7 +158,7 @@ function Conferencia() {
     // Foca o campo da embalagem bipada (ou da unidade do sistema)
     const foco = lista.some((x) => x.unid === emb) ? emb : null;
     // Com multiplicador, já preenche a quantidade (ex.: 150* + bipe do fardo = 150 em FARDO)
-    const pre = termo.includes("*") || /\d\s*[xX×]/.test(termo) ? String(q).replace(".", ",") : "";
+    const pre = t.includes("*") || /\d\s*[xX×]/.test(t) ? String(q).replace(".", ",") : "";
     setEmbs(foco && pre ? { [foco]: pre } : {});
     setQtd(!foco && pre ? pre : "");
     setTimeout(() => (foco ? refEmb.current[foco] : refQtd.current)?.focus(), 30);
@@ -252,7 +258,7 @@ function Conferencia() {
               onChange={(e) => setTermo(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && buscar()}
             />
-            <button className="btn-primary" onClick={buscar}>
+            <button className="btn-primary" onClick={() => buscar()}>
               OK
             </button>
           </div>
@@ -277,6 +283,16 @@ function Conferencia() {
             <p key={aviso} className="mv-toast mt-3 rounded bg-ok-soft p-2 text-sm text-ok">
               {aviso}
             </p>
+          )}
+          {cadastro !== null && (
+            <FormularioProdutoManual
+              termo={cadastro}
+              onSalvar={(p) => {
+                setCadastro(null);
+                buscar(p.codigo);
+              }}
+              onCancelar={() => setCadastro(null)}
+            />
           )}
 
           {produto && pa && (
