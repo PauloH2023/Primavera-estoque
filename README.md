@@ -23,6 +23,8 @@ Faz parte do mesmo padrão do **Primavera Entregas** (visual, tecnologia e forma
 |            | Estoque mínimo e produtos                                                                                                                                                                                        | Importa a planilha de mínimos atualizados e a de produtos novos (com prévia), edição direta e histórico                                                                                   |
 | Sistema    | Configurações                                                                                                                                                                                                    | Regras, integração com API do Chronos, backup                                                                                                                                             |
 
+> **Bloqueio local:** na primeira vez, o app pede para criar um PIN de 4 números. Depois, só abre com o PIN. O bloqueio fica só neste computador e não protege os dados de quem tem acesso ao navegador — é uma trava de tela, não um login por usuário.
+
 ## Onde fica cada coisa no código
 
 | Arquivo                         | Conteúdo                                                                 |
